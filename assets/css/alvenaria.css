@@ -392,3 +392,92 @@
 .alv-kb__montar{margin-top:auto}
 .alv-kb__montagem{background:var(--fundo-2);border:1px solid var(--marca);border-radius:10px;padding:12px;margin:10px 0}
 .alv-kb__montagem h3{margin:0 0 8px;font-size:14px}
+
+/* ============================================================
+   RELATÓRIO — executado × total (tela escura, impressão clara)
+   Cores de série: as três primeiras da paleta categórica
+   validada (azul, laranja, verde-água), passo escuro na tela e
+   passo claro no papel. Texto sempre nas tintas de texto.
+   ============================================================ */
+.alv-rel{
+  --s-marcacao:#3987e5; --s-elevacao:#d95926; --s-total:#199e70;
+  --rel-trilho:var(--fundo-3); --rel-borda:var(--borda); --rel-tinta:var(--texto);
+  --rel-tinta-2:var(--texto-2); --rel-tinta-3:var(--texto-3); --rel-grade:var(--linha);
+  --rel-cartao:var(--fundo-2);
+}
+.alv-rel--marcacao{--s:var(--s-marcacao)}
+.alv-rel--elevacao{--s:var(--s-elevacao)}
+.alv-rel--total{--s:var(--s-total)}
+
+.alv-rel__topo{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin:4px 0 14px}
+.alv-rel__topo > div{flex:1 1 260px;min-width:0}
+.alv-rel__topo h2{margin:0;font-size:17px;font-weight:600;color:var(--rel-tinta)}
+.alv-rel__sub{font-size:12px;color:var(--rel-tinta-3);margin-top:3px}
+.alv-rel section{margin:0 0 18px}
+.alv-rel h3{margin:0 0 9px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--rel-tinta-2)}
+
+.alv-rel__cartoes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media (max-width:560px){.alv-rel__cartoes{grid-template-columns:1fr}}
+.alv-rel__cartao{background:var(--rel-cartao);border:1px solid var(--rel-borda);border-radius:var(--r);padding:10px 12px}
+.alv-rel__cartao-r{font-size:12px;color:var(--rel-tinta-2);display:flex;align-items:center;gap:6px}
+.alv-rel__cartao-r i,.alv-rel figcaption i,.alv-rel__legenda i{width:10px;height:10px;border-radius:2px;background:var(--s);flex:none;display:inline-block}
+.alv-rel__cartao-v{font-size:26px;font-weight:600;color:var(--rel-tinta);font-variant-numeric:tabular-nums;margin:2px 0 6px}
+.alv-rel__cartao-s{font-size:11.5px;color:var(--rel-tinta-3);margin-top:6px;font-variant-numeric:tabular-nums}
+.alv-rel__barra{height:6px;border-radius:3px;background:var(--rel-trilho);overflow:hidden}
+.alv-rel__barra b{display:block;height:100%;background:var(--s);border-radius:0 3px 3px 0}
+
+/* o prédio */
+.alv-rel__predios{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:760px){.alv-rel__predios{grid-template-columns:1fr}}
+.alv-rel__predio{margin:0;min-width:0}
+.alv-rel__predio figcaption{font-size:13px;font-weight:600;color:var(--rel-tinta);display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.alv-rel__telhado{height:10px;margin:0 6px 0 98px;border:2px solid var(--rel-borda);border-bottom:0;border-radius:4px 4px 0 0}
+.alv-rel__andares{display:flex;flex-direction:column;gap:2px}
+.alv-rel__andar{display:grid;grid-template-columns:92px minmax(0,1fr);align-items:center;gap:6px}
+.alv-rel__andar-n{font-size:11.5px;color:var(--rel-tinta-2);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.alv-rel__andar-f{position:relative;height:24px;background:var(--rel-trilho);border:1px solid var(--rel-borda);border-radius:2px;overflow:hidden}
+.alv-rel__andar-f b{position:absolute;left:0;top:0;bottom:0;background:var(--s)}
+.alv-rel__andar-f em{position:absolute;right:6px;top:50%;transform:translateY(-50%);font-style:normal;font-size:11.5px;font-weight:600;
+  color:var(--rel-tinta);font-variant-numeric:tabular-nums;background:var(--rel-cartao);padding:0 4px;border-radius:2px}
+.alv-rel__chao{height:3px;margin:3px 0 0 92px;background:var(--rel-borda);border-radius:2px}
+
+/* colunas */
+.alv-rel__grafico{margin:0;background:var(--rel-cartao);border:1px solid var(--rel-borda);border-radius:var(--r);padding:10px 10px 4px}
+.alv-rel__grafico svg{width:100%;height:auto;display:block}
+.alv-rel__legenda{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--rel-tinta-2);margin:0 0 6px 4px}
+.alv-rel__legenda span{display:inline-flex;align-items:center;gap:6px}
+.alv-rel__grafico .g{stroke:var(--rel-grade);stroke-width:1}
+.alv-rel__grafico .base{stroke:var(--rel-tinta-3);stroke-width:1}
+.alv-rel__grafico text{font-family:var(--fonte);font-size:11px;fill:var(--rel-tinta-3)}
+.alv-rel__grafico .ey{text-anchor:end}
+.alv-rel__grafico .ex{text-anchor:middle;fill:var(--rel-tinta-2)}
+.alv-rel__grafico .c path{fill:var(--s)}
+.alv-rel__grafico .alvo{fill:transparent}
+.alv-rel__grafico .c:hover .alvo{fill:var(--rel-grade);opacity:.5}
+
+.alv-rel__tab small{display:block;font-size:10.5px;color:var(--rel-tinta-3);font-variant-numeric:tabular-nums}
+.alv-rel__tab td,.alv-rel__tab th{font-variant-numeric:tabular-nums}
+.alv-rel__tab tfoot td{font-weight:700}
+.alv-rel__nota{font-size:11.5px;color:var(--rel-tinta-3);line-height:1.5;margin:0}
+
+/* ---------- papel ---------- */
+@media print{
+  @page{size:A4 portrait;margin:12mm}
+  html,body{background:#fff !important;color:#111 !important}
+  body > *:not(main),main > *:not(#alvRelatorioTela){display:none !important}
+  #alvRelatorioTela{display:block !important}
+  main{padding:0 !important;margin:0 !important;max-width:none !important}
+  .alv-rel__imprimir{display:none !important}
+  .alv-rel{
+    --s-marcacao:#2a78d6; --s-elevacao:#eb6834; --s-total:#1baf7a;
+    --rel-trilho:#f1f2f4; --rel-borda:#c9ced6; --rel-tinta:#111; --rel-tinta-2:#3d4350;
+    --rel-tinta-3:#5d6472; --rel-grade:#e3e6ea; --rel-cartao:#fff;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact;
+  }
+  .alv-rel__predios{grid-template-columns:repeat(3,minmax(0,1fr)) !important}
+  .alv-rel__cartoes{grid-template-columns:repeat(3,minmax(0,1fr)) !important}
+  .alv-rel section,.alv-rel figure{break-inside:avoid}
+  .alv-rel__tab{color:#111}
+  .alv-rel__tab th,.alv-rel__tab td{border-color:#c9ced6 !important;background:#fff !important;color:#111 !important}
+  .alv-tabela-rolante{overflow:visible !important;max-height:none !important}
+}

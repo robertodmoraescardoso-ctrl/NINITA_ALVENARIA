@@ -14,6 +14,7 @@ import { definirPeriodo, desenharAptosMapa, desenharEquipes, desenharFiltros, de
 import { alternarInversao, aplicarZoom, desenharMosaico, desenharPlanta, irAtePeca, mudarZoom, pintarPinos } from "./vistas.js";
 import { exportarMaterial } from "./exportar.js";
 import { desenharEstoque } from "./estoque.js";
+import { desenharRelatorio, imprimirRelatorio } from "./relatorio.js";
 
 /* ------------------------------------------------------------
    ALVENARIA DE VEDAÇÃO — ponto de partida
@@ -148,8 +149,14 @@ function repintar(){
   desenharPavimentos();
   desenharIndicadores();
 
-  const abas = { mapa:"#alvMapa", prazos:"#alvPrazosTela", equipes:"#alvEquipesTela", material:"#alvMaterial", estoque:"#alvEstoqueTela" };
+  const abas = { mapa:"#alvMapa", prazos:"#alvPrazosTela", equipes:"#alvEquipesTela", material:"#alvMaterial", estoque:"#alvEstoqueTela", relatorio:"#alvRelatorioTela" };
   for(const k in abas){ const el = $(abas[k]); if(el) el.classList.toggle("oculto", est.aba !== k); }
+  /* o relatório é da obra inteira e dos dois serviços: o seletor de
+     serviço, os pavimentos e os indicadores do pavimento saem da frente */
+  ["main > .alv-servico", "#alvPavs", "#alvIndicadores"].forEach(function(sel){
+    const el = document.querySelector(sel);
+    if(el) el.classList.toggle("oculto", est.aba === "relatorio");
+  });
   Array.prototype.forEach.call(document.querySelectorAll("[data-aba]"), function(b){
     b.setAttribute("aria-selected", String(b.dataset.aba === est.aba));
   });
@@ -180,6 +187,7 @@ function repintar(){
   desenharBarraLote();
   if(est.aba === "prazos") desenharPrazos();
   if(est.aba === "material") desenharMaterial();
+  if(est.aba === "relatorio") desenharRelatorio();
 
   const av = $("#alvAviso");
   av.innerHTML = est.aviso ? "<strong>Atenção.</strong> " + esc(est.aviso) : "";
@@ -194,7 +202,7 @@ document.addEventListener("click", function(ev){
     "[data-pav],[data-aba],[data-vista],[data-zoom],[data-inverter],[data-filtro],[data-peca]," +
     "[data-pct],[data-lpct],[data-apto],[data-eqdel],[data-perfdel],[data-apdel],[data-selecionar],[data-periodo],[data-servico]," +
     "#alvFechar,#alvRegistrar,#alvSalvarPlano,#btnEntrar,#btnSalvarCfg,#alvSair,#alvCortina," +
-    "#alvEqAdd,#alvPerfAdd,#alvExpPav,#alvExpPredio," +
+    "#alvEqAdd,#alvPerfAdd,#alvExpPav,#alvExpPredio,#alvRelImprimir," +
     "#alvLoteMaterial,#alvLotePlanejar,#alvLoteApontar,#alvLoteLimpar,#alvLoteRegistrar,#alvLoteSalvarPlano");
   if(!alvo) return;
 
@@ -213,6 +221,7 @@ document.addEventListener("click", function(ev){
     exportarMaterial(alvo.id === "alvExpPredio" ? "predio" : "pavimento", alvo);
     return;
   }
+  if(alvo.id === "alvRelImprimir"){ imprimirRelatorio(); return; }
   if(alvo.id === "alvEqAdd"){ adicionarEquipe(alvo); return; }
   if(alvo.dataset.eqdel){ removerEquipe(alvo.dataset.eqdel); return; }
   if(alvo.id === "alvPerfAdd"){ adicionarPerfil(alvo); return; }

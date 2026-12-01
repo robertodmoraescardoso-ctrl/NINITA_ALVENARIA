@@ -588,6 +588,17 @@ em 23/11/2026).
 
 ---
 
+## Relatório (executado × total)
+
+Aba *Relatório* (`assets/js/alvenaria/relatorio.js`): obra inteira, os dois serviços.
+
+- Marcação e levante = executado ÷ previsto (m e m²) somando as paredes; pavimento sem quantitativo no serviço usa a média do % das paredes, marcado com *, e fica fora do total em m/m² da obra.
+- Total = média simples de marcação e levante.
+- Esquema vertical do prédio por serviço, colunas agrupadas por pavimento (SVG) e tabela.
+- *Imprimir / salvar PDF* usa `window.print()` com `@media print` em A4 retrato, claro, só o relatório.
+
+---
+
 ## Seleção em lote
 
 No **Mosaico**, o botão *Selecionar várias* entra no modo de seleção:
