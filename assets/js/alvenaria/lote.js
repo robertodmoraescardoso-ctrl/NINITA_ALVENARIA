@@ -145,7 +145,7 @@ export function abrirApontarLote(){
           '<input id="alvLotePctN" type="number" inputmode="numeric" min="0" max="100" step="1" value="100"></label>' +
       "</div>" +
       '<div class="alv-grade" style="margin-top:10px">' +
-        campoEquipe("alvLoteEquipe", "alvLoteEquipeOutra", "") +
+        campoEquipe("alvLoteEquipe", "alvLoteEquipeOutra", "", s) +
         '<label class="alv-campo"><span>Este lançamento: de</span>' +
           '<input id="alvLoteDataIni" type="date" value="' + hojeISO() + '" max="' + hojeISO() + '"></label>' +
         '<label class="alv-campo"><span>até</span>' +

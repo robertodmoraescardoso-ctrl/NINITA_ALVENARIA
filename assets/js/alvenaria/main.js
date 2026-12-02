@@ -9,10 +9,10 @@ import { alternarApto, alternarSelecao, carregarCatalogo, composicao, definirMeu
 import { CHAVE_SB, URL_SB, apagarEquipe, apagarPerfil, cfgLocal, conectar, entrar, gravarEquipe,
          gravarPerfil, guardarCfgLocal, lerEquipes, lerPerfis, lerPlano, lerSituacao,
          problemaConfig, sair, sessaoAtual, usuario } from "./nuvem.js";
-import { definirPeriodo, desenharAptosMapa, desenharEquipes, desenharFiltros, desenharIndicadores, desenharMaterial,
+import { lancamentosLidos, definirPeriodo, desenharAptosMapa, desenharEquipes, desenharFiltros, desenharIndicadores, desenharMaterial,
          desenharPavimentos, desenharPerfis, desenharPrazos, desenharProducao } from "./paineis.js";
 import { alternarInversao, aplicarZoom, desenharMosaico, desenharPlanta, irAtePeca, mudarZoom, pintarPinos } from "./vistas.js";
-import { exportarMaterial } from "./exportar.js";
+import { exportarEquipes, exportarMaterial } from "./exportar.js";
 import { desenharEstoque } from "./estoque.js";
 import { desenharRelatorio, imprimirRelatorio } from "./relatorio.js";
 
@@ -202,7 +202,7 @@ document.addEventListener("click", function(ev){
     "[data-pav],[data-aba],[data-vista],[data-zoom],[data-inverter],[data-filtro],[data-peca]," +
     "[data-pct],[data-lpct],[data-apto],[data-eqdel],[data-perfdel],[data-apdel],[data-selecionar],[data-periodo],[data-servico]," +
     "#alvFechar,#alvRegistrar,#alvSalvarPlano,#btnEntrar,#btnSalvarCfg,#alvSair,#alvCortina," +
-    "#alvEqAdd,#alvPerfAdd,#alvExpPav,#alvExpPredio,#alvRelImprimir," +
+    "#alvEqAdd,#alvPerfAdd,#alvExpPav,#alvExpPredio,#alvExpEquipes,#alvRelImprimir," +
     "#alvLoteMaterial,#alvLotePlanejar,#alvLoteApontar,#alvLoteLimpar,#alvLoteRegistrar,#alvLoteSalvarPlano");
   if(!alvo) return;
 
@@ -221,6 +221,7 @@ document.addEventListener("click", function(ev){
     exportarMaterial(alvo.id === "alvExpPredio" ? "predio" : "pavimento", alvo);
     return;
   }
+  if(alvo.id === "alvExpEquipes"){ exportarEquipes(lancamentosLidos(), alvo); return; }
   if(alvo.id === "alvRelImprimir"){ imprimirRelatorio(); return; }
   if(alvo.id === "alvEqAdd"){ adicionarEquipe(alvo); return; }
   if(alvo.dataset.eqdel){ removerEquipe(alvo.dataset.eqdel); return; }

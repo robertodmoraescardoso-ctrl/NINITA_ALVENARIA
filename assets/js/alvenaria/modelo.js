@@ -453,52 +453,93 @@ export function producaoPorEquipe(apontamentos, de, ate, servico){
   for(const a of apontamentos){
     if((a.servico || "elevacao") !== alvo) continue;
     const id = a.pavimento + "__" + a.parede;
+    /* peça fora do controle (shaft) não aparece no mapa nem aqui */
+    if(est.paredes.length && !est.porId[id]) continue;
     (porPeca[id] || (porPeca[id] = [])).push(a);
   }
 
-  const equipes = {};
+  const equipes = {}, trechos = [];
   let m2Total = 0, semAreaTotal = 0;
   const diasTotais = {};
 
   for(const id in porPeca){
-    const lista = porPeca[id].slice().sort(function(x,y){
-      const d = String(x.data).localeCompare(String(y.data));
-      return d !== 0 ? d : String(x.criado_em || "").localeCompare(String(y.criado_em || ""));
-    });
-    let areaAnterior = 0, pctAnterior = 0;
-    for(const a of lista){
-      /* a quantidade é m² no levante e metro linear na marcação */
-      const bruto = emMetros ? a.metros_m : a.area_m2;
-      const area = (bruto === null || bruto === undefined) ? null : Number(bruto);
-      const pct = Number(a.percentual) || 0;
-      const incArea = area === null ? 0 : Math.max(0, area - areaAnterior);
-      const incPct = Math.max(0, pct - pctAnterior);
-      if(area !== null) areaAnterior = area;
-      pctAnterior = pct;
+    for(const t of trechosDaPeca(porPeca[id], emMetros)){
+      if(de && t.data < de) continue;
+      if(ate && t.data > ate) continue;
 
-      if(de && String(a.data) < de) continue;
-      if(ate && String(a.data) > ate) continue;
-      if(incArea <= 0 && incPct <= 0) continue;   /* correção ou repetição */
-
-      const nome = (a.equipe || "").trim() || "sem equipe";
+      const nome = t.equipe || "sem equipe";
       const g = equipes[nome] || (equipes[nome] = { m2:0, dias:{}, pecas:{}, lancamentos:0, semArea:0 });
-      g.m2 += incArea;
+      g.m2 += t.qtd || 0;
       g.lancamentos++;
       /* todos os dias do intervalo, sem contar duas vezes o dia em
          que dois lançamentos se encontram */
-      marcarDias(g.dias, inicioDe(a), a.data);
-      marcarDias(diasTotais, inicioDe(a), a.data);
+      marcarDias(g.dias, t.inicio, t.data);
+      marcarDias(diasTotais, t.inicio, t.data);
       g.pecas[id] = true;
-      if(area === null){ g.semArea++; semAreaTotal++; }
-      m2Total += incArea;
+      if(t.qtd === null){ g.semArea++; semAreaTotal++; }
+      m2Total += t.qtd || 0;
+      trechos.push(Object.assign({ id: id, servico: alvo, nome: nome }, t));
     }
   }
   return { equipes: equipes, m2Total: m2Total, semAreaTotal: semAreaTotal,
-           diasTotais: Object.keys(diasTotais).length };
+           diasTotais: Object.keys(diasTotais).length, trechos: trechos };
 }
 
+/* ------------------------------------------------------------
+   Os trechos de uma peça: quem fez de quanto a quanto
+
+   Subiu o %      → trecho novo, de quem assinou.
+   Baixou o %     → foi correção: o excesso sai dos trechos mais
+                    novos. Sem isso, 100% → 0% → 100% contava a
+                    parede duas vezes.
+   Mesmo %, outra → correção de quem fez: o último trecho passa para
+   equipe           a equipe nova, mantendo a data em que foi feito.
+                    Relançar sem equipe não tira o crédito de ninguém.
+
+   A soma dos trechos é sempre o executado atual da peça.
+   ------------------------------------------------------------ */
+function trechosDaPeca(lancamentos, emMetros){
+  const lista = lancamentos.slice().sort(function(x,y){
+    const d = String(x.data).localeCompare(String(y.data));
+    return d !== 0 ? d : String(x.criado_em || "").localeCompare(String(y.criado_em || ""));
+  });
+  const pilha = [];
+  for(const a of lista){
+    /* a quantidade é m² no levante e metro linear na marcação */
+    const bruto = emMetros ? a.metros_m : a.area_m2;
+    const qtd = (bruto === null || bruto === undefined) ? null : Number(bruto);
+    const pct = Math.max(0, Math.min(100, Number(a.percentual) || 0));
+    const equipe = (a.equipe || "").trim();
+    const topo = pilha[pilha.length - 1];
+    const atual = topo ? topo.ate : 0;
+
+    if(pct > atual){
+      const jaFeito = pilha.reduce(function(s, t){ return s + (t.qtd || 0); }, 0);
+      pilha.push({ equipe: equipe, inicio: inicioDe(a), data: String(a.data), de: atual, ate: pct,
+                   qtd: qtd === null ? null : Math.max(0, qtd - jaFeito) });
+    }else if(pct < atual){
+      while(pilha.length && pilha[pilha.length - 1].de >= pct) pilha.pop();
+      const t = pilha[pilha.length - 1];
+      if(t && t.ate > pct){
+        if(t.qtd !== null) t.qtd = t.qtd * (pct - t.de) / (t.ate - t.de);
+        t.ate = pct;
+      }
+    }else if(topo && equipe){
+      topo.equipe = equipe;
+    }
+  }
+  return pilha;
+}
+
+/* Quem pode assinar cada serviço (combinado em 02/12/2026): só estes
+   dois marcam. Para liberar a Sarf, é acrescentar "Sarf" aqui.
+   Serviço sem lista aceita qualquer equipe ativa. */
+export const EQUIPES_FIXAS = { marcacao: ["Matias", "Sebastião"] };
+
 /* nomes para a lista suspensa de "quem executou" */
-export function nomesDeEquipe(){
+export function nomesDeEquipe(servico){
+  const fixas = EQUIPES_FIXAS[servico];
+  if(fixas) return fixas.slice();
   return est.equipes.filter(function(e){ return e.ativa !== false; })
                     .map(function(e){ return e.nome; });
 }

@@ -288,6 +288,9 @@ export function desenharPerfis(){
     "</div>";
 }
 
+/* o que a tela leu por último, para a planilha sair igual a ela */
+export function lancamentosLidos(){ return apontamentosLidos || []; }
+
 export function desenharProducao(){
   const destino = $("#alvEquipesProd");
   if(!destino) return;
@@ -328,10 +331,15 @@ export function desenharProducao(){
 
   destino.innerHTML =
     '<h2 class="alv-titulo">Produção por equipe · ' + nomeServico() + " (" + un + ")</h2>" + controles + tabela +
+    '<div class="alv-exportar">' +
+      '<button type="button" class="btn btn--p" id="alvExpEquipes">Exportar por equipe (.xlsx)</button>' +
+      '<span class="alv-msg" id="alvExpEqMsg" role="status">Marcação e levante, com a lista de peças, no período acima.</span>' +
+    "</div>" +
     '<div class="alv-msg">Cada lançamento guarda o percentual <i>acumulado</i> da parede. ' +
       "O que entra aqui é o <b>avanço</b> sobre o lançamento anterior da mesma peça, creditado a " +
       "quem assinou o mais novo — senão uma parede apontada em 50% e depois em 100% contaria " +
-      "uma vez e meia. <b>Dias em obra</b> são os dias corridos cobertos pelos intervalos dos " +
+      "uma vez e meia. Se o % baixou numa correção, o excesso sai; se a parede foi relançada no mesmo % " +
+      "com outra equipe, o crédito passa para ela. <b>Dias em obra</b> são os dias corridos cobertos pelos intervalos dos " +
       "lançamentos, sem contar duas vezes o dia em que dois deles se encontram: uma parede " +
       "levantada de segunda a quarta vale três dias. " + un + "/dia é RUP aproximada, não medição de folha." +
       (prod.semAreaTotal ? " " + prod.semAreaTotal + " lançamento(s) em peça sem quantitativo entram na contagem de paredes, mas não em " + un + "." : "") +

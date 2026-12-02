@@ -293,6 +293,21 @@ depois em 100% viraria uma vez e meia. Então o que entra na conta é o
 **avanço** sobre o lançamento anterior da mesma peça, creditado a quem
 assinou o lançamento mais novo.
 
+**Correções não contam em dobro.** Se o % baixa, o excesso sai dos
+trechos mais novos (100% → 0% → 100% é uma parede, não duas). Se a peça é
+relançada no mesmo % com outra equipe, o último trecho passa para ela,
+com a data original; relançar sem equipe não tira o crédito de ninguém.
+A soma dos trechos é sempre o executado atual do mapa (`trechosDaPeca`,
+em `modelo.js`).
+
+**Quem pode assinar cada serviço.** `EQUIPES_FIXAS`, em `modelo.js`: a
+marcação só aceita Matias e Sebastião (combinado em 02/12/2026). Para
+liberar a Sarf, acrescente o nome na lista.
+
+**Planilha por equipe.** *Exportar por equipe (.xlsx)* sai no período da
+tela, com os dois serviços: `Resumo por equipe` (SOMASES da outra aba) e
+`Peças por equipe` (uma linha por trecho, com filtro e SUBTOTAL).
+
 **Dias em obra, não dias com lançamento.** A coluna *Dias em obra* soma
 os dias corridos cobertos pelos intervalos, sem contar duas vezes o dia
 em que dois lançamentos se encontram. Uma parede levantada de segunda a

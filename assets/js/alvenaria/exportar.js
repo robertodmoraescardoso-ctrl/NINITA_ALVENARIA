@@ -1,5 +1,5 @@
 import { $ } from "../ui.js";
-import { apartamentosDe, aptosAtivos, est, hojeISO, palletsDe, porPallet, quantitativoMaterial, somaPallets, temPallets } from "./modelo.js";
+import { apartamentosDe, aptosAtivos, est, hojeISO, palletsDe, porPallet, producaoPorEquipe, quantitativoMaterial, somaPallets, temPallets } from "./modelo.js";
 
 /* ------------------------------------------------------------
    EXPORTAR — quantitativo de material em planilha Excel (.xlsx)
@@ -449,7 +449,7 @@ function estilizar(ws){
     let e = EST.base;
     if(nr === "2") e = EST.titulo;
     else if(nr === "1" || nr === "3") e = EST.sub;
-    else if(va === "SKU" || va === "Pavimento") e = EST.cab;
+    else if(va === "SKU" || va === "Pavimento" || va === "Equipe") e = EST.cab;
     else if(/^Total/.test(va)) e = EST.total;
     else if(va && va === va.toUpperCase() && /[A-Z]/.test(va) && va.length > 4) e = EST.secao;
     else if(va.length > 90) e = EST.nota;
@@ -593,6 +593,125 @@ export async function exportarMaterial(escopo, botao){
     diz("Calculando as fórmulas…");
     await gravarResultados(XLSX, wb);
     wb.Workbook = Object.assign({}, wb.Workbook || {}, { CalcPr: { fullCalcOnLoad: true } });
+    XLSX.writeFile(wb, arquivo, { compression: true, cellStyles: true });
+    diz("Planilha baixada: " + arquivo);
+  } catch(e){
+    diz(e.message || String(e), true);
+  } finally {
+    if(botao) botao.disabled = false;
+  }
+}
+
+/* ------------------------------------------------------------
+   EQUIPES — quantitativo e peças por equipe
+
+   Duas abas, no período escolhido na tela, com os dois serviços:
+   · Resumo por equipe: ML de marcação, m² de levante, peças, dias
+     e produção por dia. As quantidades são SOMASES da outra aba:
+     corrigir lá corrige aqui.
+   · Peças por equipe: uma linha por trecho (de quanto a quanto cada
+     equipe levou cada parede), com filtro; a linha 5 soma só o que
+     o filtro deixa à vista.
+   ------------------------------------------------------------ */
+function serialData(iso){ return Math.round(Date.parse(String(iso).slice(0,10) + "T00:00:00Z") / 86400000) + 25569; }
+
+export async function exportarEquipes(apontamentos, botao){
+  const msg = $("#alvExpEqMsg");
+  const diz = function(t, erro){
+    if(!msg) return;
+    msg.textContent = t;
+    msg.classList.toggle("erro", !!erro);
+  };
+  const de = est.periodoDe, ate = est.periodoAte;
+  const pm = producaoPorEquipe(apontamentos || [], de, ate, "marcacao");
+  const pl = producaoPorEquipe(apontamentos || [], de, ate, "elevacao");
+  const trechos = pm.trechos.concat(pl.trechos);
+  if(!trechos.length){ diz("Nenhuma execução lançada neste período.", true); return; }
+
+  if(botao) botao.disabled = true;
+  diz("Gerando a planilha…");
+  try {
+    const XLSX = await carregarXlsx();
+    const wb = XLSX.utils.book_new();
+    wb.Props = { Title: "Produção por equipe · Villa Ninita", Language: "pt-BR" };
+    const periodo = !de && !ate ? "Todo o período"
+      : (de ? dataBR(de) : "início") + " a " + (ate ? dataBR(ate) : dataBR(hojeISO()));
+    const topo = function(titulo){ const c = cabecalho(titulo); c[2].push("Período", periodo); return c; };
+
+    /* "sem equipe" sempre por último */
+    const ordem = function(a, b){
+      return (a === "sem equipe") - (b === "sem equipe") || a.localeCompare(b, "pt-BR");
+    };
+    const nomes = Object.keys(Object.assign({}, pm.equipes, pl.equipes)).sort(ordem);
+    const iPav = {};
+    est.pavimentos.forEach(function(p, i){ iPav[p.c] = i; });
+    trechos.sort(function(a, b){
+      const wa = est.porId[a.id], wb2 = est.porId[b.id];
+      return ordem(a.nome, b.nome) || (a.servico === b.servico ? 0 : a.servico === "marcacao" ? -1 : 1) ||
+             iPav[wa.pav] - iPav[wb2.pav] || wa.codigo.localeCompare(wb2.codigo) || a.de - b.de;
+    });
+
+    /* ---- peças: cabeçalho na linha 6, dados da 7 em diante ---- */
+    const P0 = 7, P1 = P0 + trechos.length - 1;
+    const num = function(v, z){ return { t: "n", v: v, z: z }; };
+    const L = topo("Peças por equipe");
+    L.push(["Total do que está filtrado"]);
+    L.push(["Equipe", "Serviço", "Pavimento", "Parede", "Apartamento", "De", "Até", "% antes", "% depois",
+            "Marcação (ML)", "Levante (m²)"]);
+    trechos.forEach(function(t){
+      const w = est.porId[t.id], marc = t.servico === "marcacao";
+      const q = t.qtd === null ? "s/ quant." : num(m2(t.qtd), "#,##0.00");
+      L.push([t.nome, marc ? "Marcação" : "Levante", est.pavPorCodigo[w.pav].n, w.codigo, w.aptos.join(" / "),
+              num(serialData(t.inicio), "dd/mm/yyyy"), num(serialData(t.data), "dd/mm/yyyy"),
+              num(t.de / 100, "0%"), num(t.ate / 100, "0%"), marc ? q : null, marc ? null : q]);
+    });
+    const f = function(c, r, formula, z){ return { c: c, r: r, cell: { t: "n", f: formula, z: z } }; };
+    const pecas = folha(XLSX, L, [28, 12, 16, 10, 14, 12, 12, 10, 10, 16, 16], [
+      f(9, 5, "SUBTOTAL(109,J" + P0 + ":J" + P1 + ")", "#,##0.00"),
+      f(10, 5, "SUBTOTAL(109,K" + P0 + ":K" + P1 + ")", "#,##0.00")
+    ]);
+    pecas["!autofilter"] = { ref: "A6:K" + P1 };
+
+    /* ---- resumo: cabeçalho na linha 5, equipes da 6 em diante ---- */
+    const faixa = function(c){ return abaRef("Peças por equipe") + "!$" + c + "$" + P0 + ":$" + c + "$" + P1; };
+    const R = topo("Produção por equipe"), ex = [];
+    R.push(["Equipe", "Marcação (ML)", "Paredes marcadas", "Dias de marcação", "ML/dia",
+            "Levante (m²)", "Paredes levantadas", "Dias de levante", "m²/dia"]);
+    const dados = function(g){ return g ? [Object.keys(g.pecas).length, Object.keys(g.dias).length] : [0, 0]; };
+    nomes.forEach(function(n, i){
+      const r = 6 + i, a = dados(pm.equipes[n]), b = dados(pl.equipes[n]);
+      R.push([n, null, a[0], a[1], null, null, b[0], b[1], null]);
+      ex.push(f(1, r, "SUMIFS(" + faixa("J") + "," + faixa("A") + ",A" + r + ")", "#,##0.00"),
+              f(5, r, "SUMIFS(" + faixa("K") + "," + faixa("A") + ",A" + r + ")", "#,##0.00"),
+              f(4, r, "IF(D" + r + "=0,0,B" + r + "/D" + r + ")", "#,##0.0"),
+              f(8, r, "IF(H" + r + "=0,0,F" + r + "/H" + r + ")", "#,##0.0"));
+    });
+    const u = 5 + nomes.length, T = u + 1;
+    const unicas = function(p){
+      const s = {};
+      p.trechos.forEach(function(t){ s[t.id] = true; });
+      return Object.keys(s).length;
+    };
+    R.push(["Total", null, unicas(pm), pm.diasTotais, null, null, unicas(pl), pl.diasTotais, null]);
+    ex.push(f(1, T, "SUM(B6:B" + u + ")", "#,##0.00"), f(5, T, "SUM(F6:F" + u + ")", "#,##0.00"),
+            f(4, T, "IF(D" + T + "=0,0,B" + T + "/D" + T + ")", "#,##0.0"),
+            f(8, T, "IF(H" + T + "=0,0,F" + T + "/H" + T + ")", "#,##0.0"));
+    R.push([]);
+    R.push(["Entra o avanço de cada lançamento sobre o anterior da mesma parede, creditado a quem executou aquele trecho. " +
+            "Paredes e dias do Total não repetem a mesma parede nem o mesmo dia de duas equipes, por isso podem ser menores que a soma das linhas."]);
+    const resumo = folha(XLSX, R, [28, 16, 14, 14, 12, 16, 14, 14, 12], ex);
+    resumo["!merges"] = [{ s: { r: T + 1, c: 0 }, e: { r: T + 1, c: 8 } }];
+    resumo["!rows"] = [];
+    resumo["!rows"][4] = { hpt: 34 };
+    resumo["!rows"][T + 1] = { hpt: 48 };
+
+    XLSX.utils.book_append_sheet(wb, resumo, "Resumo por equipe");
+    XLSX.utils.book_append_sheet(wb, pecas, "Peças por equipe");
+
+    diz("Calculando as fórmulas…");
+    await gravarResultados(XLSX, wb);
+    wb.Workbook = Object.assign({}, wb.Workbook || {}, { CalcPr: { fullCalcOnLoad: true } });
+    const arquivo = "Producao_por_Equipe_" + (de || "inicio") + "_a_" + (ate || hojeISO()) + ".xlsx";
     XLSX.writeFile(wb, arquivo, { compression: true, cellStyles: true });
     diz("Planilha baixada: " + arquivo);
   } catch(e){

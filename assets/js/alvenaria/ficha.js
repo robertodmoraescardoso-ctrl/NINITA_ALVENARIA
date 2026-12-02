@@ -1,5 +1,5 @@
 import { $, esc } from "../ui.js";
-import { AVISOS, SERVICOS, dataCurta, definirMeuNome, diasDoIntervalo, est, executado, hojeISO, inicioDe, m2Executado, meuNome, nf, ni, nomeServico, nomesDeEquipe, percentual, periodoCurto, previsto, servicoAtual, temArea, temPrevisto, unidade } from "./modelo.js";
+import { AVISOS, EQUIPES_FIXAS, SERVICOS, dataCurta, definirMeuNome, diasDoIntervalo, est, executado, hojeISO, inicioDe, m2Executado, meuNome, nf, ni, nomeServico, nomesDeEquipe, percentual, periodoCurto, previsto, servicoAtual, temArea, temPrevisto, unidade } from "./modelo.js";
 import { apagarApontamento, gravarApontamento, gravarPlano, lerHistorico } from "./nuvem.js";
 
 /* ------------------------------------------------------------
@@ -208,7 +208,11 @@ function blocoApontamento(w){
   const un = unidade(s);
   const base = previsto(w, s);
   const tem = temPrevisto(w, s);
-  const ultima = historico.length ? (historico[0].equipe || "") : "";
+  /* a última equipe DESTE serviço: quem levantou não é quem marcou */
+  const doServico = historico.find(function(l){
+    return (l.servico === "marcacao" ? "marcacao" : "elevacao") === s;
+  });
+  const ultima = (doServico && doServico.equipe) || "";
 
   /* o apontamento é de UM serviço por vez; a aba aqui dentro troca
      sem fechar a ficha e acompanha o serviço em foco no painel */
@@ -242,7 +246,7 @@ function blocoApontamento(w){
         '<input type="hidden" id="alvPct" value="' + p + '">' +
         '<div class="alv-msg">' + semQuant + "</div>") +
     '<div class="alv-grade" style="margin-top:10px">' +
-      campoEquipe("alvEquipe", "alvEquipeOutra", ultima) +
+      campoEquipe("alvEquipe", "alvEquipeOutra", ultima, s) +
       campo("Este lançamento: de", '<input id="alvDataIni" type="date" value="' + hojeISO() + '" max="' + hojeISO() + '">') +
       campo("até", '<input id="alvData" type="date" value="' + hojeISO() + '" max="' + hojeISO() + '">') +
     "</div>" +
@@ -282,8 +286,9 @@ function campo(rotulo, html){
    apontador nunca vê as equipes. Por isso aqui é <select> de
    verdade, com uma opção para digitar uma equipe fora da lista.
    ------------------------------------------------------------ */
-export function campoEquipe(idSelect, idOutra, valorAtual){
-  const nomes = nomesDeEquipe();
+export function campoEquipe(idSelect, idOutra, valorAtual, servico){
+  const nomes = nomesDeEquipe(servico);
+  const fechada = !!EQUIPES_FIXAS[servico];   /* lista fixa: sem "Outra" */
   const atual = (valorAtual || "").trim();
   const naLista = atual && nomes.indexOf(atual) !== -1;
 
@@ -299,11 +304,11 @@ export function campoEquipe(idSelect, idOutra, valorAtual){
     nomes.map(function(n){
       return '<option value="' + esc(n) + '"' + (n === atual ? " selected" : "") + ">" + esc(n) + "</option>";
     }).join("") +
-    '<option value="__outra"' + (atual && !naLista ? " selected" : "") + ">Outra (digitar)</option>";
+    (fechada ? "" : '<option value="__outra"' + (atual && !naLista ? " selected" : "") + ">Outra (digitar)</option>");
 
   return '<label class="alv-campo largo"><span>Quem executou</span>' +
       '<select id="' + idSelect + '" data-equipe-sel="' + idOutra + '">' + opcoes + "</select></label>" +
-    campoOutra(idOutra, atual, naLista);
+    (fechada ? "" : campoOutra(idOutra, atual, naLista));
 }
 function campoOutra(idOutra, atual, naLista){
   const escondido = !atual || naLista;
