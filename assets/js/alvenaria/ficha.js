@@ -101,7 +101,7 @@ function montar(w, carregando){
       fato("Blocos", w.blocos === null ? "—" : ni(w.blocos)) +
       fato("Espessura", w.espessura === null ? "—" : w.espessura + " cm") +
       fato("Marcação", temPrevisto(w, "marcacao")
-            ? nf(executado(w, "marcacao")) + " m" : percentual(w, "marcacao") + "%") +
+            ? nf(executado(w, "marcacao")) + " ML" : percentual(w, "marcacao") + "%") +
       fato("Levante", temArea(w)
             ? nf(executado(w, "elevacao")) + " m²" : percentual(w, "elevacao") + "%") +
     "</div>" +

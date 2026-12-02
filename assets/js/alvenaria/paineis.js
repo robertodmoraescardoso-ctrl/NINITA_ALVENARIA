@@ -315,11 +315,11 @@ export function desenharProducao(){
         "<th>Dias em obra</th><th>Paredes</th><th>Lanç.</th></tr></thead><tbody>" +
         nomes.map(function(k){
           const g = prod.equipes[k], dias = Object.keys(g.dias).length;
-          return "<tr><td>" + esc(k) + "</td><td>" + nf(g.m2) + "</td><td>" +
+          return "<tr><td>" + esc(k) + "</td><td>" + nf(g.m2) + " " + un + "</td><td>" +
                  (dias ? nf(g.m2/dias, 1) : "—") + "</td><td>" + dias + "</td><td>" +
                  Object.keys(g.pecas).length + "</td><td>" + g.lancamentos + "</td></tr>";
         }).join("") +
-        "</tbody><tfoot><tr><td>Total</td><td>" + nf(prod.m2Total) + "</td><td>" +
+        "</tbody><tfoot><tr><td>Total</td><td>" + nf(prod.m2Total) + " " + un + "</td><td>" +
           (prod.diasTotais ? nf(prod.m2Total/prod.diasTotais, 1) : "—") + "</td><td>" +
           prod.diasTotais + "</td><td></td><td></td></tr></tfoot></table></div>"
     : '<div class="vazio">Nenhuma execução lançada neste período.</div>';
@@ -327,14 +327,14 @@ export function desenharProducao(){
   const porResp = carteiraPorResponsavel();
 
   destino.innerHTML =
-    '<h2 class="alv-titulo">Produção por equipe</h2>' + controles + tabela +
+    '<h2 class="alv-titulo">Produção por equipe · ' + nomeServico() + " (" + un + ")</h2>" + controles + tabela +
     '<div class="alv-msg">Cada lançamento guarda o percentual <i>acumulado</i> da parede. ' +
       "O que entra aqui é o <b>avanço</b> sobre o lançamento anterior da mesma peça, creditado a " +
       "quem assinou o mais novo — senão uma parede apontada em 50% e depois em 100% contaria " +
       "uma vez e meia. <b>Dias em obra</b> são os dias corridos cobertos pelos intervalos dos " +
       "lançamentos, sem contar duas vezes o dia em que dois deles se encontram: uma parede " +
       "levantada de segunda a quarta vale três dias. " + un + "/dia é RUP aproximada, não medição de folha." +
-      (prod.semAreaTotal ? " " + prod.semAreaTotal + " lançamento(s) em peça sem quantitativo entram na contagem de paredes, mas não em m²." : "") +
+      (prod.semAreaTotal ? " " + prod.semAreaTotal + " lançamento(s) em peça sem quantitativo entram na contagem de paredes, mas não em " + un + "." : "") +
     "</div>" + porResp;
 }
 
@@ -417,7 +417,7 @@ function avisoDivisas(q){
 function resumoServico(q, nome){
   const levante = servicoAtual() === "elevacao";
   const r = levante ? q.area : q.linear;
-  const un = levante ? " m²" : " m";
+  const un = levante ? " m²" : " ML";
   const titulo = '<h2 class="alv-titulo">' + (levante ? "Levante" : "Marcação") + " · " + nome + "</h2>";
   if(!(r.total > 0)){
     return titulo + '<div class="vazio">' + (levante

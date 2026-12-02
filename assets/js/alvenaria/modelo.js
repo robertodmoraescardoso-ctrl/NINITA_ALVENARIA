@@ -61,7 +61,7 @@ export const ROTULO = {
    ------------------------------------------------------------ */
 export const SERVICOS = {
   elevacao: { nome: "Levante",  unidade: "m²", campo: "area",   rotuloExec: "Levante executado" },
-  marcacao: { nome: "Marcação", unidade: "m",  campo: "linear", rotuloExec: "Marcação executada" }
+  marcacao: { nome: "Marcação", unidade: "ML", campo: "linear", rotuloExec: "Marcação executada" }
 };
 export function servicoAtual(){ return SERVICOS[est.servico] ? est.servico : "elevacao"; }
 export function unidade(s){ return SERVICOS[s || servicoAtual()].unidade; }

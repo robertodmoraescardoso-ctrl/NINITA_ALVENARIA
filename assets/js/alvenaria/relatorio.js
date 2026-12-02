@@ -160,7 +160,7 @@ function tabela(pavs, obra){
     return "<td>" + pc(d.pct) + (d.porParedes ? "*" : "") + q + "</td>";
   };
   return '<div class="alv-tabela-rolante"><table class="alv-tabela alv-rel__tab"><thead><tr>' +
-      "<th>Pavimento</th><th>Paredes</th><th>Marcação <small>(m)</small></th>" +
+      "<th>Pavimento</th><th>Paredes</th><th>Marcação <small>(ML)</small></th>" +
       "<th>Levante <small>(m²)</small></th><th>Total</th></tr></thead><tbody>" +
     pavs.slice().reverse().map(function(r){
       return "<tr><td>" + esc(r.n) + "</td><td>" + r.paredes + "</td>" +
@@ -206,10 +206,10 @@ export function desenharRelatorio(){
       '<section class="alv-rel__quebra"><h3>Números</h3>' + tabela(pavs, obra) + "</section>" +
 
       '<p class="alv-rel__nota">' +
-        "Marcação em metros e levante em m², pelo último apontamento de cada parede. " +
+        "Marcação em ML (metro linear) e levante em m², pelo último apontamento de cada parede. " +
         "Total = média simples de marcação e levante. " +
         "* Pavimento sem quantitativo no serviço: percentual pela média das paredes" +
-        (notaFora.length ? " — fica fora do total em m/m² da obra (" + esc(notaFora.join("; ")) + ")." : ".") +
+        (notaFora.length ? " — fica fora do total em ML/m² da obra (" + esc(notaFora.join("; ")) + ")." : ".") +
       "</p>" +
     "</div>";
 }

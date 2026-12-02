@@ -168,9 +168,9 @@ function linhasPavimento(q){
   L.push([]);
   L.push(["MARCAÇÃO · METRO LINEAR"]);
   if(q.linear.total > 0){
-    L.push(["Previsto (m)", m1(q.linear.total)]);
-    L.push(["Executado (m)", m1(q.linear.total - q.linear.falta)]);
-    L.push(["Falta marcar (m)", m1(q.linear.falta)]);
+    L.push(["Previsto (ML)", m1(q.linear.total)]);
+    L.push(["Executado (ML)", m1(q.linear.total - q.linear.falta)]);
+    L.push(["Falta marcar (ML)", m1(q.linear.falta)]);
   } else {
     L.push(["Nenhuma peça deste pavimento tem comprimento levantado."]);
   }
@@ -285,7 +285,7 @@ function linhasResumo(qs){
 
   L.push([]);
   L.push(["MARCAÇÃO · METRO LINEAR"]);
-  L.push(["Pavimento", "Previsto (m)", "Falta marcar (m)", "Peças sem comprimento"]);
+  L.push(["Pavimento", "Previsto (ML)", "Falta marcar (ML)", "Peças sem comprimento"]);
   let tot = 0, falta = 0, sem = 0;
   qs.forEach(function(q){
     tot += q.linear.total; falta += q.linear.falta; sem += q.linear.sem;

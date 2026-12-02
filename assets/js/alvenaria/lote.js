@@ -107,9 +107,9 @@ export function abrirMaterialLote(){
         '<div class="alv-fato"><div class="alv-fato__r">Blocos no total</div><div class="alv-fato__v">' +
           ni(soma(blocos, m.previsto)) + "</div></div>" +
         '<div class="alv-fato"><div class="alv-fato__r">Metro linear</div><div class="alv-fato__v">' +
-          (lin.total > 0 ? nf(lin.total,1) + " m" : "—") + "</div></div>" +
+          (lin.total > 0 ? nf(lin.total,1) + " ML" : "—") + "</div></div>" +
         '<div class="alv-fato"><div class="alv-fato__r">Falta marcar</div><div class="alv-fato__v">' +
-          (lin.total > 0 ? nf(lin.falta,1) + " m" : "—") + "</div></div>" +
+          (lin.total > 0 ? nf(lin.falta,1) + " ML" : "—") + "</div></div>" +
       "</div>" +
       (m.semQuant
         ? '<div class="alv-lote-aviso">' + m.semQuant + (m.semQuant === 1 ? " peça escolhida não tem" : " peças escolhidas não têm") +
