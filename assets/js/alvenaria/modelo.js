@@ -15,6 +15,8 @@ export const est = {
   /* divisão em apartamentos, por jogo de pranchas (só o tipo, por
      enquanto): { TP: { apartamentos:[...], paredes:{PRxxx:[...]} } } */
   aptos: {},
+  /* feriados: 'AAAA-MM-DD' -> nome (assets/dados/alvenaria-feriados.json) */
+  feriados: {},
   /* blocos por pallet, por nome de SKU (assets/dados/alvenaria-pallets.json) */
   pallets: {},
   /* o que veio do banco */
@@ -68,7 +70,7 @@ export function unidade(s){ return SERVICOS[s || servicoAtual()].unidade; }
 export function nomeServico(s){ return SERVICOS[s || servicoAtual()].nome; }
 
 export async function carregarCatalogo(){
-  const [cat, pl, ap, pal] = await Promise.all([
+  const [cat, pl, ap, pal, fer] = await Promise.all([
     fetch("assets/dados/alvenaria-catalogo.json").then(function(r){
       if(!r.ok) throw new Error("catálogo (HTTP " + r.status + ")"); return r.json(); }),
     fetch("assets/dados/alvenaria-plantas.json").then(function(r){
@@ -81,6 +83,10 @@ export async function carregarCatalogo(){
     /* também opcional: sem ele a coluna de pallets some */
     fetch("assets/dados/alvenaria-pallets.json")
       .then(function(r){ return r.ok ? r.json() : null; })
+      .catch(function(){ return null; }),
+    /* sem ele, só os fins de semana saem da conta de dias */
+    fetch("assets/dados/alvenaria-feriados.json")
+      .then(function(r){ return r.ok ? r.json() : null; })
       .catch(function(){ return null; })
   ]);
 
@@ -89,6 +95,7 @@ export async function carregarCatalogo(){
   est.plantas = pl;
   est.aptos = (ap && ap.jogos) || {};
   est.pallets = (pal && pal.porPallet) || {};
+  est.feriados = (fer && fer.feriados) || {};
   est.paredes = [];
   est.porId = {};
   est.porPavimento = {};
@@ -151,26 +158,47 @@ export function inicioDe(a){
   return (a && (a.data_inicio || a.data)) ? String(a.data_inicio || a.data) : "";
 }
 
-/* quantos dias corridos o intervalo cobre, contando as duas pontas */
-export function diasDoIntervalo(ini, fim){
-  if(!ini || !fim) return ini || fim ? 1 : 0;
-  const a = Date.parse(ini + "T00:00:00Z"), b = Date.parse(fim + "T00:00:00Z");
-  if(isNaN(a) || isNaN(b) || b < a) return 1;
-  return Math.round((b - a) / 86400000) + 1;
+/* ------------------------------------------------------------
+   Dias de trabalho
+
+   Não contamos dias corridos: só segunda a sexta, fora os feriados
+   nacionais, de Pernambuco e de Recife (assets/dados/
+   alvenaria-feriados.json; combinado em 07/12/2026). Se a equipe
+   trabalhou só no sábado ou num feriado, aquele dia conta: houve
+   trabalho, e um lançamento nunca vale zero dia.
+   ------------------------------------------------------------ */
+export function ehDiaUtil(iso){
+  const t = Date.parse(String(iso).slice(0, 10) + "T00:00:00Z");
+  if(isNaN(t)) return false;
+  const sem = new Date(t).getUTCDay();
+  return sem !== 0 && sem !== 6 && !est.feriados[String(iso).slice(0, 10)];
 }
 
-/* marca num conjunto cada dia do intervalo, para que dois
-   lançamentos que se sobrepõem não contem o mesmo dia duas vezes */
 const LIMITE_DIAS = 400;   /* trava contra data digitada errada */
+function diasUteisDe(ini, fim){
+  const de = ini || fim, ate = fim || ini;
+  const a = Date.parse(de + "T00:00:00Z"), b = Date.parse(ate + "T00:00:00Z");
+  if(isNaN(a) || isNaN(b) || b < a) return [String(ate || de).slice(0, 10)];
+  const fora = [];
+  const n = Math.min(Math.round((b - a) / 86400000) + 1, LIMITE_DIAS);
+  for(let i = 0; i < n; i++){
+    const dia = new Date(a + i * 86400000).toISOString().slice(0, 10);
+    if(ehDiaUtil(dia)) fora.push(dia);
+  }
+  return fora.length ? fora : [String(ate).slice(0, 10)];
+}
+
+/* quantos dias de trabalho o intervalo cobre, contando as duas pontas */
+export function diasDoIntervalo(ini, fim){
+  if(!ini && !fim) return 0;
+  return diasUteisDe(ini, fim).length;
+}
+
+/* marca num conjunto cada dia de trabalho do intervalo, para que
+   dois lançamentos que se sobrepõem não contem o mesmo dia duas vezes */
 export function marcarDias(destino, ini, fim){
   if(!ini && !fim) return;
-  const de = ini || fim, ate = fim || ini;
-  const n = Math.min(diasDoIntervalo(de, ate), LIMITE_DIAS);
-  const t = Date.parse(de + "T00:00:00Z");
-  if(isNaN(t)){ destino[ate] = true; return; }
-  for(let i = 0; i < n; i++){
-    destino[new Date(t + i * 86400000).toISOString().slice(0,10)] = true;
-  }
+  for(const dia of diasUteisDe(ini, fim)) destino[dia] = true;
 }
 
 /* "05/11 a 07/11" quando o intervalo tem mais de um dia */
@@ -540,7 +568,7 @@ function trechosDaPeca(lancamentos, emMetros){
 
    datasPorPavimento: início = começo do 1º trecho do serviço no
    pavimento; término = último dia apontado, só quando o pavimento
-   chegou a 100%; dias = corridos do início ao término (ou a hoje).
+   chegou a 100%; dias = de trabalho, do início ao término (ou a hoje).
    Usa os trechos, e não os lançamentos crus: lançamento desfeito
    numa correção não conta como início.
    ------------------------------------------------------------ */
@@ -568,6 +596,15 @@ export function datasPorPavimento(apontamentos){
       if(t.data && (!d.ultimo || t.data > d.ultimo)) d.ultimo = t.data;
     }
   }
+  /* último lançamento: qualquer apontamento do serviço no pavimento,
+     inclusive correção (que não abre trecho novo) */
+  for(const a of apontamentos){
+    const s = a.servico === "marcacao" ? "marcacao" : "elevacao";
+    const d = r[a.pavimento] && r[a.pavimento][s];
+    if(!d || !est.porId[a.pavimento + "__" + a.parede]) continue;
+    const dia = String(a.data || "").slice(0, 10);
+    if(dia && (!d.ultimoLanc || dia > d.ultimoLanc)) d.ultimoLanc = dia;
+  }
   for(const pav in r){
     for(const s in r[pav]){
       const d = r[pav][s], p = pctPavimento(pav, s);
@@ -580,7 +617,7 @@ export function datasPorPavimento(apontamentos){
 }
 
 /* produção do período por pavimento e por quem executou, nos dois
-   serviços; os dias são os corridos dos trechos, sem repetir dia */
+   serviços; os dias são os de trabalho dos trechos, sem repetir dia */
 export function producaoPorPavimento(apontamentos, de, ate){
   const r = {};
   for(const s of ["marcacao", "elevacao"]){

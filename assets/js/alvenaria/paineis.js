@@ -339,7 +339,7 @@ export function desenharProducao(){
       "O que entra aqui é o <b>avanço</b> sobre o lançamento anterior da mesma peça, creditado a " +
       "quem assinou o mais novo — senão uma parede apontada em 50% e depois em 100% contaria " +
       "uma vez e meia. Se o % baixou numa correção, o excesso sai; se a parede foi relançada no mesmo % " +
-      "com outra equipe, o crédito passa para ela. <b>Dias em obra</b> são os dias corridos cobertos pelos intervalos dos " +
+      "com outra equipe, o crédito passa para ela. <b>Dias em obra</b> são os dias de trabalho (segunda a sexta, sem feriados) cobertos pelos intervalos dos " +
       "lançamentos, sem contar duas vezes o dia em que dois deles se encontram: uma parede " +
       "levantada de segunda a quarta vale três dias. " + un + "/dia é RUP aproximada, não medição de folha." +
       (prod.semAreaTotal ? " " + prod.semAreaTotal + " lançamento(s) em peça sem quantitativo entram na contagem de paredes, mas não em " + un + "." : "") +

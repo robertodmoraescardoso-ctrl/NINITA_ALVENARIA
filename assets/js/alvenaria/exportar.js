@@ -737,23 +737,23 @@ export async function exportarEquipes(apontamentos, botao, idMsg){
     const datas = datasPorPavimento(apontamentos || []);
     const D = cabecalho("Início e término por pavimento");
     D[2].push("Situação em", dataBR(hojeISO()));
-    D.push(["Pavimento", "Marcação: início", "Marcação: término", "Marcação: dias",
-            "Levante: início", "Levante: término", "Levante: dias"]);
+    D.push(["Pavimento", "Marcação: início", "Marcação: último lançamento", "Marcação: término", "Marcação: dias úteis",
+            "Levante: início", "Levante: último lançamento", "Levante: término", "Levante: dias úteis"]);
     const dt = function(iso){ return iso ? num(serialData(iso), "dd/mm/yyyy") : null; };
     est.pavimentos.slice().reverse().forEach(function(p){
       const l = [p.n];
       ["marcacao", "elevacao"].forEach(function(s){
         const d = datas[p.c] && datas[p.c][s];
-        if(!d || !d.inicio){ l.push("não iniciado", null, null); return; }
-        l.push(dt(d.inicio), d.termino ? dt(d.termino) : "em andamento", num(d.dias, "0"));
+        if(!d || !d.inicio){ l.push("não iniciado", null, null, null); return; }
+        l.push(dt(d.inicio), dt(d.ultimoLanc || d.ultimo), d.termino ? dt(d.termino) : "em andamento", num(d.dias, "0"));
       });
       D.push(l);
     });
     D.push([]);
     D.push(["Início = 1º apontamento do serviço no pavimento. Término = último apontamento, quando o pavimento chega a 100%. " +
-            "Dias corridos do início ao término; em andamento, até a data de emissão."]);
-    const abaDatas = folha(XLSX, D, [18, 16, 18, 14, 16, 18, 14]);
-    abaDatas["!merges"] = [{ s: { r: D.length - 1, c: 0 }, e: { r: D.length - 1, c: 6 } }];
+            "Dias de trabalho (segunda a sexta, sem feriados nacionais, de Pernambuco e de Recife) do início ao término; em andamento, até a data de emissão."]);
+    const abaDatas = folha(XLSX, D, [18, 14, 16, 16, 12, 14, 16, 16, 12]);
+    abaDatas["!merges"] = [{ s: { r: D.length - 1, c: 0 }, e: { r: D.length - 1, c: 8 } }];
     abaDatas["!rows"] = []; abaDatas["!rows"][4] = { hpt: 34 }; abaDatas["!rows"][D.length - 1] = { hpt: 34 };
 
     XLSX.utils.book_append_sheet(wb, resumo, "Resumo por equipe");

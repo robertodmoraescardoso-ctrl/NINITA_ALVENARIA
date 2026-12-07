@@ -119,7 +119,7 @@ function predio(pavs, s, datas){
     const dt = s !== "total" && datas && datas[r.c] && datas[r.c][s];
     const quando = !dt || !dt.inicio ? ""
       : dt.termino ? " · " + dataCurta(dt.inicio) + "–" + dataCurta(dt.termino)
-      : " · desde " + dataCurta(dt.inicio);
+      : " · desde " + dataCurta(dt.inicio) + " · últ. " + dataCurta(dt.ultimoLanc || dt.ultimo);
     const qtd = (s !== "total" && !d.porParedes)
       ? nf(d.exe) + " de " + nf(d.tot) + " " + SERVICOS[s].unidade
       : (d.porParedes ? "por paredes (sem quantitativo)" : "");
@@ -203,15 +203,16 @@ function tabela(pavs, obra){
 /* ---------- datas: início, término e dias por pavimento ---------- */
 function tabelaDatas(pavs, datas){
   const cels = function(d){
-    if(!d || !d.inicio) return '<td>—</td><td>—</td><td>—</td>';
+    if(!d || !d.inicio) return "<td>—</td><td>—</td><td>—</td><td>—</td>";
     return "<td>" + dataCurta(d.inicio) + "</td>" +
-           "<td>" + (d.termino ? dataCurta(d.termino) : '<span class="alv-rel__andamento">em andamento</span>' +
-                    "<small>último " + dataCurta(d.ultimo) + "</small>") + "</td>" +
+           "<td>" + dataCurta(d.ultimoLanc || d.ultimo) + "</td>" +
+           "<td>" + (d.termino ? dataCurta(d.termino) : '<span class="alv-rel__andamento">em andamento</span>') + "</td>" +
            "<td>" + d.dias + (d.termino ? "" : "<small>até hoje</small>") + "</td>";
   };
+  const cab = "<th>Início</th><th>Último lanç.</th><th>Término</th><th>Dias úteis</th>";
   return '<div class="alv-tabela-rolante"><table class="alv-tabela alv-rel__tab alv-rel__datas"><thead>' +
-      '<tr><th rowspan="2">Pavimento</th><th colspan="3">Marcação</th><th colspan="3">Levante</th></tr>' +
-      "<tr><th>Início</th><th>Término</th><th>Dias</th><th>Início</th><th>Término</th><th>Dias</th></tr></thead><tbody>" +
+      '<tr><th rowspan="2">Pavimento</th><th colspan="4">Marcação</th><th colspan="4">Levante</th></tr>' +
+      "<tr>" + cab + cab + "</tr></thead><tbody>" +
     pavs.slice().reverse().map(function(r){
       const d = datas[r.c] || {};
       return "<tr><td>" + esc(r.n) + "</td>" + cels(d.marcacao) + cels(d.elevacao) + "</tr>";
@@ -361,7 +362,7 @@ export function desenharRelatorio(){
         "Marcação em ML (metro linear) e levante em m², pelo último apontamento de cada parede. " +
         "Total = média simples de marcação e levante. " +
         "Início = 1º apontamento do serviço no pavimento; término = último apontamento, quando o pavimento chega a 100%; " +
-        "dias corridos. A produção do período credita a cada profissional o avanço que ele fez em cada parede; " +
+        "dias de trabalho: segunda a sexta, sem feriados nacionais, de Pernambuco e de Recife. A produção do período credita a cada profissional o avanço que ele fez em cada parede; " +
         "paredes e dias do total não repetem a mesma parede nem o mesmo dia. " +
         "* Pavimento sem quantitativo no serviço: percentual pela média das paredes" +
         (notaFora.length ? " — fica fora do total em ML/m² da obra (" + esc(notaFora.join("; ")) + ")." : ".") +

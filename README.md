@@ -308,8 +308,13 @@ liberar a Sarf, acrescente o nome na lista.
 tela, com os dois serviços: `Resumo por equipe` (SOMASES da outra aba) e
 `Peças por equipe` (uma linha por trecho, com filtro e SUBTOTAL).
 
+**Dias de trabalho, não corridos.** Contam só segunda a sexta, fora os
+feriados nacionais, de Pernambuco e de Recife (`assets/dados/alvenaria-feriados.json`;
+paralisação da obra pode entrar lá). Se a equipe trabalhou só num sábado ou
+feriado, aquele dia conta (`ehDiaUtil`, `diasDoIntervalo`, `marcarDias`).
+
 **Dias em obra, não dias com lançamento.** A coluna *Dias em obra* soma
-os dias corridos cobertos pelos intervalos, sem contar duas vezes o dia
+os dias de trabalho cobertos pelos intervalos, sem contar duas vezes o dia
 em que dois lançamentos se encontram. Uma parede levantada de segunda a
 quarta vale três dias, não um. É isso que faz o `m²/dia` ser RUP de
 verdade: antes, lançar o acumulado uma vez por semana dava uma RUP sete
@@ -612,7 +617,7 @@ Aba *Relatório* (`assets/js/alvenaria/relatorio.js`): obra inteira, os dois ser
 - Esquema vertical do prédio por serviço, colunas agrupadas por pavimento (SVG) e tabela.
 - Início e término por pavimento (`datasPorPavimento`): início = começo do 1º
   trecho do serviço no andar; término = último trecho, só quando o andar chega a
-  100%; dias corridos até o término ou até hoje. Usa os trechos, então lançamento
+  100%; dias de trabalho até o término ou até hoje. Usa os trechos, então lançamento
   desfeito numa correção não vira início.
 - Produção no período e por pavimento × profissional (`producaoPorPavimento`),
   com o mesmo De/Até da aba Equipes (`est.periodoDe/periodoAte`). O avanço e o
