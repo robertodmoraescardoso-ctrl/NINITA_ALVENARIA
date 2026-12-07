@@ -1,5 +1,5 @@
 import { $ } from "../ui.js";
-import { apartamentosDe, aptosAtivos, est, hojeISO, datasPorPavimento, palletsDe, porPallet, producaoPorEquipe, producaoPorPavimento, quantitativoMaterial, somaPallets, temPallets } from "./modelo.js";
+import { apartamentosDe, aptosAtivos, est, hojeISO, datasPorPavimento, datasPorTorre, todasAsTorres, palletsDe, porPallet, producaoPorEquipe, producaoPorPavimento, quantitativoMaterial, somaPallets, temPallets } from "./modelo.js";
 
 /* ------------------------------------------------------------
    EXPORTAR — quantitativo de material em planilha Excel (.xlsx)
@@ -449,7 +449,7 @@ function estilizar(ws){
     let e = EST.base;
     if(nr === "2") e = EST.titulo;
     else if(nr === "1" || nr === "3") e = EST.sub;
-    else if(va === "SKU" || va === "Pavimento" || va === "Equipe") e = EST.cab;
+    else if(va === "SKU" || va === "Pavimento" || va === "Equipe" || va === "Torre / pavimento") e = EST.cab;
     else if(/^Total/.test(va)) e = EST.total;
     else if(va && va === va.toUpperCase() && /[A-Z]/.test(va) && va.length > 4) e = EST.secao;
     else if(va.length > 90) e = EST.nota;
@@ -756,7 +756,47 @@ export async function exportarEquipes(apontamentos, botao, idMsg){
     abaDatas["!merges"] = [{ s: { r: D.length - 1, c: 0 }, e: { r: D.length - 1, c: 8 } }];
     abaDatas["!rows"] = []; abaDatas["!rows"][4] = { hpt: 34 }; abaDatas["!rows"][D.length - 1] = { hpt: 34 };
 
+    /* ---- datas por torre, e cada pavimento da torre ---- */
+    const tor = datasPorTorre(apontamentos || []);
+    const Tt = cabecalho("Início e término por torre");
+    Tt[2].push("Situação em", dataBR(hojeISO()));
+    const colsT = ["%", "início", "último lançamento", "término", "dias úteis"];
+    Tt.push(["Torre / pavimento"].concat(colsT.map(function(c){ return "Marcação: " + c; }),
+                                         colsT.map(function(c){ return "Levante: " + c; })));
+    const linhaT = function(rot, g){
+      const l = [rot];
+      ["marcacao", "elevacao"].forEach(function(s){
+        const d = g && g[s];
+        if(!d || !d.inicio){ l.push(null, "não iniciado", null, null, null); return; }
+        l.push(num(d.pct / 100, "0.0%"), dt(d.inicio), dt(d.ultimoLanc || d.ultimo),
+               d.termino ? dt(d.termino) : "em andamento", num(d.dias, "0"));
+      });
+      return l;
+    };
+    const negrito = [];
+    todasAsTorres().forEach(function(t){
+      negrito.push(Tt.length);
+      Tt.push(linhaT("Torre " + t, tor.torres[t]));
+      est.pavimentos.slice().reverse().forEach(function(p){
+        const g = tor.porPav[t + "|" + p.c];
+        if(g) Tt.push(linhaT("   " + p.n, g));
+      });
+    });
+    Tt.push([]);
+    Tt.push(["Torre = letra do apartamento (01A e 02A são a Torre A). Paredes de divisa ficam na torre do apartamento a que " +
+             "pertencem. % = avanço acumulado. Dias úteis: segunda a sexta, sem feriados; em andamento, até a data de emissão."]);
+    const abaTorre = folha(XLSX, Tt, [22, 10, 12, 16, 14, 10, 10, 12, 16, 14, 10]);
+    negrito.forEach(function(r){
+      for(let c = 0; c <= 10; c++){
+        const x = abaTorre[ref(c, r + 1)];
+        if(x) x.s = mescla(x.s || {}, EST.total);
+      }
+    });
+    abaTorre["!merges"] = [{ s: { r: Tt.length - 1, c: 0 }, e: { r: Tt.length - 1, c: 10 } }];
+    abaTorre["!rows"] = []; abaTorre["!rows"][4] = { hpt: 34 }; abaTorre["!rows"][Tt.length - 1] = { hpt: 34 };
+
     XLSX.utils.book_append_sheet(wb, resumo, "Resumo por equipe");
+    XLSX.utils.book_append_sheet(wb, abaTorre, "Datas por torre");
     XLSX.utils.book_append_sheet(wb, abaPav, "Por pavimento");
     XLSX.utils.book_append_sheet(wb, abaDatas, "Datas por pavimento");
     XLSX.utils.book_append_sheet(wb, pecas, "Peças por equipe");

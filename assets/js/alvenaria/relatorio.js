@@ -1,5 +1,5 @@
 import { $, esc } from "../ui.js";
-import { SERVICOS, dataCurta, datasPorPavimento, est, hojeISO, nf, percentual, previsto, producaoPorEquipe,
+import { SERVICOS, dataCurta, datasPorPavimento, datasPorTorre, est, hojeISO, todasAsTorres, nf, percentual, previsto, producaoPorEquipe,
          producaoPorPavimento, temPrevisto } from "./modelo.js";
 import { lerApontamentos } from "./nuvem.js";
 import { exportarEquipes } from "./exportar.js";
@@ -219,6 +219,32 @@ function tabelaDatas(pavs, datas){
     }).join("") + "</tbody></table></div>";
 }
 
+/* ---------- por torre: a torre e, abaixo, cada pavimento dela ---------- */
+function tabelaTorres(pavs, dt){
+  const nomes = todasAsTorres();
+  const cels = function(d){
+    if(!d || !d.inicio) return '<td>0,0%</td><td colspan="4" class="alv-rel__nao">não iniciada</td>';
+    return "<td>" + pc(d.pct) + (d.porParedes ? "*" : "") + "</td>" +
+           "<td>" + dataCurta(d.inicio) + "</td>" +
+           "<td>" + dataCurta(d.ultimoLanc || d.ultimo) + "</td>" +
+           "<td>" + (d.termino ? dataCurta(d.termino) : '<span class="alv-rel__andamento">em andamento</span>') + "</td>" +
+           "<td>" + d.dias + "</td>";
+  };
+  const cab = "<th>%</th><th>Início</th><th>Último lanç.</th><th>Término</th><th>Dias úteis</th>";
+  return '<div class="alv-tabela-rolante"><table class="alv-tabela alv-rel__tab alv-rel__datas alv-rel__torres"><thead>' +
+      '<tr><th rowspan="2">Torre / pavimento</th><th colspan="5">Marcação</th><th colspan="5">Levante</th></tr>' +
+      "<tr>" + cab + cab + "</tr></thead><tbody>" +
+    nomes.map(function(t){
+      const T = dt.torres[t] || {};
+      const linhas = pavs.slice().reverse().map(function(p){
+        const d = dt.porPav[t + "|" + p.c];
+        if(!d) return "";
+        return '<tr class="alv-rel__torre-pav"><td>' + esc(p.n) + "</td>" + cels(d.marcacao) + cels(d.elevacao) + "</tr>";
+      }).join("");
+      return '<tr class="alv-rel__torre"><td>Torre ' + esc(t) + "</td>" + cels(T.marcacao) + cels(T.elevacao) + "</tr>" + linhas;
+    }).join("") + "</tbody></table></div>";
+}
+
 /* ---------- produção no período ---------- */
 function rotuloPeriodo(){
   const de = est.periodoDe, ate = est.periodoAte;
@@ -344,6 +370,9 @@ export function desenharRelatorio(){
       '<section class="alv-rel__quebra"><h3>Esquema do prédio — o que já foi feito e desde quando</h3>' +
         '<div class="alv-rel__predios">' + ORDEM.map(function(s){ return predio(pavs, s, datas); }).join("") + "</div>" +
       "</section>" +
+
+      '<section class="alv-rel__quebra"><h3>Por torre — início, último lançamento e término</h3>' +
+        (temAps ? tabelaTorres(pavs, datasPorTorre(aps)) : espera) + "</section>" +
 
       '<section class="alv-rel__quebra"><h3>Início e término por pavimento</h3>' +
         (temAps ? tabelaDatas(pavs, datas) : espera) + "</section>" +

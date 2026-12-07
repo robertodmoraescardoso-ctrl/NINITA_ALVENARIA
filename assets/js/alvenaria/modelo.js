@@ -572,8 +572,10 @@ function trechosDaPeca(lancamentos, emMetros){
    Usa os trechos, e não os lançamentos crus: lançamento desfeito
    numa correção não conta como início.
    ------------------------------------------------------------ */
-export function pctPavimento(pav, s){
-  const lista = est.porPavimento[pav] || [];
+export function pctPavimento(pav, s){ return pctDe(est.porPavimento[pav] || [], s); }
+
+/* avanço de um conjunto qualquer de paredes no serviço */
+export function pctDe(lista, s){
   const comQ = lista.filter(function(w){ return temPrevisto(w, s); });
   if(comQ.length){
     let tot = 0, exe = 0;
@@ -585,35 +587,69 @@ export function pctPavimento(pav, s){
   return { pct: soma / lista.length, exe: null, tot: null, porParedes: true };
 }
 
-export function datasPorPavimento(apontamentos){
-  const r = {};
+/* Torre = letra do apartamento (01A e 02A → A). Parede de divisa
+   fica na torre do apartamento a que já pertence; parede sem
+   apartamento (academia) não tem torre. */
+export function torreDe(w){
+  const a = w && w.aptos && w.aptos[0];
+  return a ? String(a).slice(-1).toUpperCase() : "";
+}
+
+/* Datas de um agrupamento de paredes: chave(w) diz o grupo de cada
+   parede ("" = fora). Início, último trecho, último lançamento,
+   término (só a 100%), dias úteis e o % do grupo. */
+export function datasPor(apontamentos, chave){
+  const r = {}, paredes = {};
+  for(const w of est.paredes){
+    const k = chave(w);
+    if(k) (paredes[k] = paredes[k] || []).push(w);
+  }
+  const grupo = function(k, s){
+    return (r[k] = r[k] || {})[s] || (r[k][s] = { inicio: "", ultimo: "", ultimoLanc: "" });
+  };
   for(const s of ["marcacao", "elevacao"]){
-    const trechos = producaoPorEquipe(apontamentos, "", "", s).trechos;
-    for(const t of trechos){
-      const pav = est.porId[t.id].pav;
-      const d = (r[pav] = r[pav] || {})[s] || (r[pav][s] = { inicio: "", ultimo: "" });
+    for(const t of producaoPorEquipe(apontamentos, "", "", s).trechos){
+      const k = chave(est.porId[t.id]);
+      if(!k) continue;
+      const d = grupo(k, s);
       if(t.inicio && (!d.inicio || t.inicio < d.inicio)) d.inicio = t.inicio;
       if(t.data && (!d.ultimo || t.data > d.ultimo)) d.ultimo = t.data;
     }
   }
-  /* último lançamento: qualquer apontamento do serviço no pavimento,
-     inclusive correção (que não abre trecho novo) */
+  /* último lançamento: qualquer apontamento, inclusive correção
+     (que não abre trecho novo) */
   for(const a of apontamentos){
+    const w = est.porId[a.pavimento + "__" + a.parede];
+    const k = w && chave(w);
     const s = a.servico === "marcacao" ? "marcacao" : "elevacao";
-    const d = r[a.pavimento] && r[a.pavimento][s];
-    if(!d || !est.porId[a.pavimento + "__" + a.parede]) continue;
+    const d = k && r[k] && r[k][s];
+    if(!d) continue;
     const dia = String(a.data || "").slice(0, 10);
     if(dia && (!d.ultimoLanc || dia > d.ultimoLanc)) d.ultimoLanc = dia;
   }
-  for(const pav in r){
-    for(const s in r[pav]){
-      const d = r[pav][s], p = pctPavimento(pav, s);
+  for(const k in r){
+    for(const s in r[k]){
+      const d = r[k][s], p = pctDe(paredes[k] || [], s);
+      d.pct = p ? p.pct : 0;
+      d.porParedes = !!p && p.porParedes;
       d.concluido = !!p && p.pct >= 99.995;
       d.termino = d.concluido ? d.ultimo : "";
       d.dias = diasDoIntervalo(d.inicio, d.termino || hojeISO());
     }
   }
   return r;
+}
+
+export function datasPorPavimento(apontamentos){
+  return datasPor(apontamentos, function(w){ return w.pav; });
+}
+
+/* por torre e, dentro dela, por pavimento: { torres, porPav } */
+export function datasPorTorre(apontamentos){
+  return {
+    torres: datasPor(apontamentos, torreDe),
+    porPav: datasPor(apontamentos, function(w){ const t = torreDe(w); return t ? t + "|" + w.pav : ""; })
+  };
 }
 
 /* produção do período por pavimento e por quem executou, nos dois
@@ -704,4 +740,11 @@ export function ni(v){
 }
 export function dataCurta(s){
   return s ? String(s).slice(8,10) + "/" + String(s).slice(5,7) : "—";
+}
+
+/* todas as torres do prédio, mesmo as que ainda não começaram */
+export function todasAsTorres(){
+  const s = {};
+  est.paredes.forEach(function(w){ const t = torreDe(w); if(t) s[t] = true; });
+  return Object.keys(s).sort();
 }

@@ -502,3 +502,12 @@
   .alv-rel__andamento{color:#9a6a00 !important}
   .alv-rel__tab tfoot td{background:#eaf0f5 !important}
 }
+/* por torre: a linha da torre destacada, os pavimentos recuados */
+.alv-rel__torre td{font-weight:700;color:var(--rel-tinta);background:var(--fundo-3);border-top:2px solid var(--borda-forte)}
+.alv-rel__torre-pav td:first-child{padding-left:22px;color:var(--rel-tinta-2)}
+@media print{
+  .alv-rel__torre td{background:#eaf0f5 !important;color:#111 !important;border-top:2px solid #9aa8ba !important}
+  .alv-rel__torres{font-size:10.5px}
+  .alv-rel__torres th,.alv-rel__torres td{padding:4px 5px !important}
+}
+.alv-rel__nao{text-align:center !important;color:var(--rel-tinta-3);font-style:italic}

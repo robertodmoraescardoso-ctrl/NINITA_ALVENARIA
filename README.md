@@ -622,6 +622,10 @@ Aba *Relatório* (`assets/js/alvenaria/relatorio.js`): obra inteira, os dois ser
 - Produção no período e por pavimento × profissional (`producaoPorPavimento`),
   com o mesmo De/Até da aba Equipes (`est.periodoDe/periodoAte`). O avanço e o
   esquema seguem acumulados. Os lançamentos são relidos a cada abertura da aba.
+- Por torre (`datasPorTorre`, `torreDe`): torre = letra do apartamento da
+  parede (divisa fica na torre do apartamento a que pertence; academia não tem
+  torre). Mesmas datas e % de `datasPor`, por torre e por torre × pavimento;
+  torre sem lançamento aparece como não iniciada. Na planilha, aba `Datas por torre`.
 - *Exportar planilha (.xlsx)*: a mesma planilha por equipe, agora com as abas
   `Por pavimento` (SOMASES por profissional e pavimento) e `Datas por pavimento`.
 - *Imprimir / salvar PDF* usa `window.print()` com `@media print` em A4 retrato, claro, só o relatório.
