@@ -14,7 +14,7 @@ import { lancamentosLidos, definirPeriodo, desenharAptosMapa, desenharEquipes, d
 import { alternarInversao, aplicarZoom, desenharMosaico, desenharPlanta, irAtePeca, mudarZoom, pintarPinos } from "./vistas.js";
 import { exportarEquipes, exportarMaterial } from "./exportar.js";
 import { desenharEstoque } from "./estoque.js";
-import { desenharRelatorio, imprimirRelatorio } from "./relatorio.js";
+import { desenharRelatorio, imprimirRelatorio, recarregarRelatorio, exportarDoRelatorio } from "./relatorio.js";
 
 /* ------------------------------------------------------------
    ALVENARIA DE VEDAÇÃO — ponto de partida
@@ -202,13 +202,14 @@ document.addEventListener("click", function(ev){
     "[data-pav],[data-aba],[data-vista],[data-zoom],[data-inverter],[data-filtro],[data-peca]," +
     "[data-pct],[data-lpct],[data-apto],[data-eqdel],[data-perfdel],[data-apdel],[data-selecionar],[data-periodo],[data-servico]," +
     "#alvFechar,#alvRegistrar,#alvSalvarPlano,#btnEntrar,#btnSalvarCfg,#alvSair,#alvCortina," +
-    "#alvEqAdd,#alvPerfAdd,#alvExpPav,#alvExpPredio,#alvExpEquipes,#alvRelImprimir," +
+    "#alvEqAdd,#alvPerfAdd,#alvExpPav,#alvExpPredio,#alvExpEquipes,#alvRelImprimir,#alvRelExportar," +
     "#alvLoteMaterial,#alvLotePlanejar,#alvLoteApontar,#alvLoteLimpar,#alvLoteRegistrar,#alvLoteSalvarPlano");
   if(!alvo) return;
 
   if(alvo.dataset.periodo !== undefined){
     definirPeriodo(Number(alvo.dataset.periodo));
     desenharProducao();
+    if(est.aba === "relatorio") desenharRelatorio();
     return;
   }
   if(alvo.dataset.apdel){ excluirApontamento(alvo); return; }
@@ -223,6 +224,7 @@ document.addEventListener("click", function(ev){
   }
   if(alvo.id === "alvExpEquipes"){ exportarEquipes(lancamentosLidos(), alvo); return; }
   if(alvo.id === "alvRelImprimir"){ imprimirRelatorio(); return; }
+  if(alvo.id === "alvRelExportar"){ exportarDoRelatorio(alvo); return; }
   if(alvo.id === "alvEqAdd"){ adicionarEquipe(alvo); return; }
   if(alvo.dataset.eqdel){ removerEquipe(alvo.dataset.eqdel); return; }
   if(alvo.id === "alvPerfAdd"){ adicionarPerfil(alvo); return; }
@@ -271,6 +273,7 @@ document.addEventListener("click", function(ev){
     repintar();
     if(est.aba === "equipes") desenharEquipes();
     if(est.aba === "estoque") desenharEstoque(true);
+    if(est.aba === "relatorio") recarregarRelatorio();
     return;
   }
   if(alvo.dataset.vista){
@@ -416,6 +419,13 @@ document.addEventListener("change", function(ev){
     est.periodoDe = ($("#alvPerDe") && $("#alvPerDe").value) || "";
     est.periodoAte = ($("#alvPerAte") && $("#alvPerAte").value) || "";
     desenharProducao();
+    return;
+  }
+  /* o mesmo período, escolhido no relatório */
+  if(sel.id === "alvRelDe" || sel.id === "alvRelAte"){
+    est.periodoDe = ($("#alvRelDe") && $("#alvRelDe").value) || "";
+    est.periodoAte = ($("#alvRelAte") && $("#alvRelAte").value) || "";
+    desenharRelatorio();
     return;
   }
 

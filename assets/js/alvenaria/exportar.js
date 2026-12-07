@@ -1,5 +1,5 @@
 import { $ } from "../ui.js";
-import { apartamentosDe, aptosAtivos, est, hojeISO, palletsDe, porPallet, producaoPorEquipe, quantitativoMaterial, somaPallets, temPallets } from "./modelo.js";
+import { apartamentosDe, aptosAtivos, est, hojeISO, datasPorPavimento, palletsDe, porPallet, producaoPorEquipe, producaoPorPavimento, quantitativoMaterial, somaPallets, temPallets } from "./modelo.js";
 
 /* ------------------------------------------------------------
    EXPORTAR — quantitativo de material em planilha Excel (.xlsx)
@@ -615,8 +615,8 @@ export async function exportarMaterial(escopo, botao){
    ------------------------------------------------------------ */
 function serialData(iso){ return Math.round(Date.parse(String(iso).slice(0,10) + "T00:00:00Z") / 86400000) + 25569; }
 
-export async function exportarEquipes(apontamentos, botao){
-  const msg = $("#alvExpEqMsg");
+export async function exportarEquipes(apontamentos, botao, idMsg){
+  const msg = $(idMsg || "#alvExpEqMsg");
   const diz = function(t, erro){
     if(!msg) return;
     msg.textContent = t;
@@ -705,7 +705,60 @@ export async function exportarEquipes(apontamentos, botao){
     resumo["!rows"][4] = { hpt: 34 };
     resumo["!rows"][T + 1] = { hpt: 48 };
 
+    /* ---- por pavimento: cada profissional, total do pavimento ---- */
+    const porPav = producaoPorPavimento(apontamentos || [], de, ate);
+    const V = topo("Produção por pavimento e profissional"), exV = [];
+    V.push(["Pavimento", "Profissional", "Marcação (ML)", "Paredes marcadas", "Dias de marcação",
+            "Levante (m²)", "Paredes levantadas", "Dias de levante"]);
+    let rv = 6;
+    est.pavimentos.slice().reverse().forEach(function(p){
+      const P = porPav[p.c];
+      if(!P) return;
+      const primeira = rv;
+      Object.keys(P.equipes).sort(ordem).forEach(function(k){
+        const g = P.equipes[k];
+        V.push([p.n, k, null, Object.keys(g.marcacao.pecas).length, Object.keys(g.marcacao.dias).length,
+                null, Object.keys(g.elevacao.pecas).length, Object.keys(g.elevacao.dias).length]);
+        const cond = "," + faixa("A") + ",B" + rv + "," + faixa("C") + ",A" + rv + ")";
+        exV.push(f(2, rv, "SUMIFS(" + faixa("J") + cond, "#,##0.00"), f(5, rv, "SUMIFS(" + faixa("K") + cond, "#,##0.00"));
+        rv++;
+      });
+      const t = P.total;
+      V.push(["Total " + p.n, "", null, Object.keys(t.marcacao.pecas).length, Object.keys(t.marcacao.dias).length,
+              null, Object.keys(t.elevacao.pecas).length, Object.keys(t.elevacao.dias).length]);
+      exV.push(f(2, rv, "SUM(C" + primeira + ":C" + (rv - 1) + ")", "#,##0.00"),
+               f(5, rv, "SUM(F" + primeira + ":F" + (rv - 1) + ")", "#,##0.00"));
+      rv++;
+    });
+    const abaPav = folha(XLSX, V, [16, 28, 16, 14, 14, 16, 14, 14], exV);
+    abaPav["!rows"] = []; abaPav["!rows"][4] = { hpt: 34 };
+
+    /* ---- datas por pavimento: sempre da obra inteira ---- */
+    const datas = datasPorPavimento(apontamentos || []);
+    const D = cabecalho("Início e término por pavimento");
+    D[2].push("Situação em", dataBR(hojeISO()));
+    D.push(["Pavimento", "Marcação: início", "Marcação: término", "Marcação: dias",
+            "Levante: início", "Levante: término", "Levante: dias"]);
+    const dt = function(iso){ return iso ? num(serialData(iso), "dd/mm/yyyy") : null; };
+    est.pavimentos.slice().reverse().forEach(function(p){
+      const l = [p.n];
+      ["marcacao", "elevacao"].forEach(function(s){
+        const d = datas[p.c] && datas[p.c][s];
+        if(!d || !d.inicio){ l.push("não iniciado", null, null); return; }
+        l.push(dt(d.inicio), d.termino ? dt(d.termino) : "em andamento", num(d.dias, "0"));
+      });
+      D.push(l);
+    });
+    D.push([]);
+    D.push(["Início = 1º apontamento do serviço no pavimento. Término = último apontamento, quando o pavimento chega a 100%. " +
+            "Dias corridos do início ao término; em andamento, até a data de emissão."]);
+    const abaDatas = folha(XLSX, D, [18, 16, 18, 14, 16, 18, 14]);
+    abaDatas["!merges"] = [{ s: { r: D.length - 1, c: 0 }, e: { r: D.length - 1, c: 6 } }];
+    abaDatas["!rows"] = []; abaDatas["!rows"][4] = { hpt: 34 }; abaDatas["!rows"][D.length - 1] = { hpt: 34 };
+
     XLSX.utils.book_append_sheet(wb, resumo, "Resumo por equipe");
+    XLSX.utils.book_append_sheet(wb, abaPav, "Por pavimento");
+    XLSX.utils.book_append_sheet(wb, abaDatas, "Datas por pavimento");
     XLSX.utils.book_append_sheet(wb, pecas, "Peças por equipe");
 
     diz("Calculando as fórmulas…");

@@ -610,6 +610,15 @@ Aba *Relatório* (`assets/js/alvenaria/relatorio.js`): obra inteira, os dois ser
 - Marcação e levante = executado ÷ previsto (m e m²) somando as paredes; pavimento sem quantitativo no serviço usa a média do % das paredes, marcado com *, e fica fora do total em m/m² da obra.
 - Total = média simples de marcação e levante.
 - Esquema vertical do prédio por serviço, colunas agrupadas por pavimento (SVG) e tabela.
+- Início e término por pavimento (`datasPorPavimento`): início = começo do 1º
+  trecho do serviço no andar; término = último trecho, só quando o andar chega a
+  100%; dias corridos até o término ou até hoje. Usa os trechos, então lançamento
+  desfeito numa correção não vira início.
+- Produção no período e por pavimento × profissional (`producaoPorPavimento`),
+  com o mesmo De/Até da aba Equipes (`est.periodoDe/periodoAte`). O avanço e o
+  esquema seguem acumulados. Os lançamentos são relidos a cada abertura da aba.
+- *Exportar planilha (.xlsx)*: a mesma planilha por equipe, agora com as abas
+  `Por pavimento` (SOMASES por profissional e pavimento) e `Datas por pavimento`.
 - *Imprimir / salvar PDF* usa `window.print()` com `@media print` em A4 retrato, claro, só o relatório.
 
 ---

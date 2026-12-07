@@ -531,6 +531,77 @@ function trechosDaPeca(lancamentos, emMetros){
   return pilha;
 }
 
+/* ------------------------------------------------------------
+   Por pavimento
+
+   pctPavimento: avanço acumulado do serviço no pavimento, pelo
+   último apontamento de cada parede — em quantidade (m/m²) onde há
+   quantitativo, pela média das paredes onde não há.
+
+   datasPorPavimento: início = começo do 1º trecho do serviço no
+   pavimento; término = último dia apontado, só quando o pavimento
+   chegou a 100%; dias = corridos do início ao término (ou a hoje).
+   Usa os trechos, e não os lançamentos crus: lançamento desfeito
+   numa correção não conta como início.
+   ------------------------------------------------------------ */
+export function pctPavimento(pav, s){
+  const lista = est.porPavimento[pav] || [];
+  const comQ = lista.filter(function(w){ return temPrevisto(w, s); });
+  if(comQ.length){
+    let tot = 0, exe = 0;
+    for(const w of comQ){ const b = previsto(w, s); tot += b; exe += b * percentual(w, s) / 100; }
+    return { pct: tot > 0 ? exe / tot * 100 : 0, exe: exe, tot: tot, porParedes: false };
+  }
+  if(!lista.length) return null;
+  const soma = lista.reduce(function(a, w){ return a + percentual(w, s); }, 0);
+  return { pct: soma / lista.length, exe: null, tot: null, porParedes: true };
+}
+
+export function datasPorPavimento(apontamentos){
+  const r = {};
+  for(const s of ["marcacao", "elevacao"]){
+    const trechos = producaoPorEquipe(apontamentos, "", "", s).trechos;
+    for(const t of trechos){
+      const pav = est.porId[t.id].pav;
+      const d = (r[pav] = r[pav] || {})[s] || (r[pav][s] = { inicio: "", ultimo: "" });
+      if(t.inicio && (!d.inicio || t.inicio < d.inicio)) d.inicio = t.inicio;
+      if(t.data && (!d.ultimo || t.data > d.ultimo)) d.ultimo = t.data;
+    }
+  }
+  for(const pav in r){
+    for(const s in r[pav]){
+      const d = r[pav][s], p = pctPavimento(pav, s);
+      d.concluido = !!p && p.pct >= 99.995;
+      d.termino = d.concluido ? d.ultimo : "";
+      d.dias = diasDoIntervalo(d.inicio, d.termino || hojeISO());
+    }
+  }
+  return r;
+}
+
+/* produção do período por pavimento e por quem executou, nos dois
+   serviços; os dias são os corridos dos trechos, sem repetir dia */
+export function producaoPorPavimento(apontamentos, de, ate){
+  const r = {};
+  for(const s of ["marcacao", "elevacao"]){
+    for(const t of producaoPorEquipe(apontamentos, de, ate, s).trechos){
+      const pav = est.porId[t.id].pav;
+      const P = r[pav] || (r[pav] = { equipes: {}, total: novoGrupo() });
+      const g = P.equipes[t.nome] || (P.equipes[t.nome] = novoGrupo());
+      [g, P.total].forEach(function(x){
+        const q = x[s];
+        q.qtd += t.qtd || 0;
+        q.pecas[t.id] = true;
+        marcarDias(q.dias, t.inicio, t.data);
+      });
+    }
+  }
+  return r;
+}
+function novoGrupo(){
+  return { marcacao: { qtd: 0, pecas: {}, dias: {} }, elevacao: { qtd: 0, pecas: {}, dias: {} } };
+}
+
 /* Quem pode assinar cada serviço (combinado em 02/12/2026): só estes
    dois marcam. Para liberar a Sarf, é acrescentar "Sarf" aqui.
    Serviço sem lista aceita qualquer equipe ativa. */

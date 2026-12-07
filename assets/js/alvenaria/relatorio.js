@@ -1,5 +1,29 @@
 import { $, esc } from "../ui.js";
-import { SERVICOS, est, hojeISO, nf, percentual, previsto, temPrevisto } from "./modelo.js";
+import { SERVICOS, dataCurta, datasPorPavimento, est, hojeISO, nf, percentual, previsto, producaoPorEquipe,
+         producaoPorPavimento, temPrevisto } from "./modelo.js";
+import { lerApontamentos } from "./nuvem.js";
+import { exportarEquipes } from "./exportar.js";
+
+/* lançamentos lidos para as datas e a produção; relidos a cada vez
+   que a aba é aberta, para o relatório sair com o que foi apontado */
+let aps = null, lendo = false, erroLeitura = "";
+
+export function recarregarRelatorio(){
+  aps = null; erroLeitura = "";
+  desenharRelatorio();
+}
+
+function garantirLancamentos(){
+  if(aps !== null || lendo || !est.conectado) return;
+  lendo = true;
+  lerApontamentos().then(function(r){ aps = r; })
+    .catch(function(e){ aps = []; erroLeitura = (e && e.message) || String(e); })
+    .then(function(){ lendo = false; if(est.aba === "relatorio") desenharRelatorio(); });
+}
+
+export function exportarDoRelatorio(botao){
+  exportarEquipes(aps || [], botao, "#alvRelExpMsg");
+}
 
 /* ------------------------------------------------------------
    RELATÓRIO — executado × total
@@ -86,11 +110,16 @@ function cartoes(obra){
 }
 
 /* um prédio: cobertura em cima, semienterrado embaixo */
-function predio(pavs, s){
+function predio(pavs, s, datas){
   const andares = pavs.slice().reverse().map(function(r){
     const d = r[s];
     if(!d) return "";
     const pct = Math.max(0, Math.min(100, d.pct));
+    /* datas do serviço no pavimento, ao lado do % */
+    const dt = s !== "total" && datas && datas[r.c] && datas[r.c][s];
+    const quando = !dt || !dt.inicio ? ""
+      : dt.termino ? " · " + dataCurta(dt.inicio) + "–" + dataCurta(dt.termino)
+      : " · desde " + dataCurta(dt.inicio);
     const qtd = (s !== "total" && !d.porParedes)
       ? nf(d.exe) + " de " + nf(d.tot) + " " + SERVICOS[s].unidade
       : (d.porParedes ? "por paredes (sem quantitativo)" : "");
@@ -98,7 +127,7 @@ function predio(pavs, s){
         esc(r.n + " · " + NOME[s] + ": " + pc(d.pct) + (qtd ? " · " + qtd : "")) + '">' +
       '<span class="alv-rel__andar-n">' + esc(r.n) + "</span>" +
       '<span class="alv-rel__andar-f"><b style="width:' + pct.toFixed(2) + '%"></b>' +
-        '<em>' + pc(d.pct) + (d.porParedes ? "*" : "") + "</em></span>" +
+        '<em>' + pc(d.pct) + (d.porParedes ? "*" : "") + (quando ? "<small>" + quando + "</small>" : "") + "</em></span>" +
     "</div>";
   }).join("");
   return '<figure class="alv-rel__predio alv-rel--' + s + '">' +
@@ -171,6 +200,110 @@ function tabela(pavs, obra){
       "<td>" + pc(obra.total.pct) + "</td></tr></tfoot></table></div>";
 }
 
+/* ---------- datas: início, término e dias por pavimento ---------- */
+function tabelaDatas(pavs, datas){
+  const cels = function(d){
+    if(!d || !d.inicio) return '<td>—</td><td>—</td><td>—</td>';
+    return "<td>" + dataCurta(d.inicio) + "</td>" +
+           "<td>" + (d.termino ? dataCurta(d.termino) : '<span class="alv-rel__andamento">em andamento</span>' +
+                    "<small>último " + dataCurta(d.ultimo) + "</small>") + "</td>" +
+           "<td>" + d.dias + (d.termino ? "" : "<small>até hoje</small>") + "</td>";
+  };
+  return '<div class="alv-tabela-rolante"><table class="alv-tabela alv-rel__tab alv-rel__datas"><thead>' +
+      '<tr><th rowspan="2">Pavimento</th><th colspan="3">Marcação</th><th colspan="3">Levante</th></tr>' +
+      "<tr><th>Início</th><th>Término</th><th>Dias</th><th>Início</th><th>Término</th><th>Dias</th></tr></thead><tbody>" +
+    pavs.slice().reverse().map(function(r){
+      const d = datas[r.c] || {};
+      return "<tr><td>" + esc(r.n) + "</td>" + cels(d.marcacao) + cels(d.elevacao) + "</tr>";
+    }).join("") + "</tbody></table></div>";
+}
+
+/* ---------- produção no período ---------- */
+function rotuloPeriodo(){
+  const de = est.periodoDe, ate = est.periodoAte;
+  if(!de && !ate) return "todo o período";
+  return (de ? dataCurta(de) + "/" + de.slice(0, 4) : "início") + " a " +
+         (ate ? dataCurta(ate) + "/" + ate.slice(0, 4) : "hoje");
+}
+
+function controlesPeriodo(){
+  return '<div class="alv-periodo alv-rel__periodo">' +
+      '<label class="alv-campo"><span>De</span><input type="date" id="alvRelDe" value="' + esc(est.periodoDe) + '"></label>' +
+      '<label class="alv-campo"><span>Até</span><input type="date" id="alvRelAte" value="' + esc(est.periodoAte) + '"></label>' +
+      '<div class="alv-periodo__rapido">' +
+        [["7", "7 dias"], ["30", "30 dias"], ["90", "90 dias"], ["0", "Tudo"]].map(function(b){
+          return '<button type="button" class="btn btn--p" data-periodo="' + b[0] + '">' + b[1] + "</button>";
+        }).join("") +
+      "</div>" +
+    "</div>";
+}
+
+const ordemNome = function(a, b){
+  return (a === "sem equipe") - (b === "sem equipe") || a.localeCompare(b, "pt-BR");
+};
+function n(o){ return Object.keys(o).length; }
+function porDia(q, dias){ return dias ? nf(q / dias, 1) : "—"; }
+
+function producaoPeriodo(){
+  const pm = producaoPorEquipe(aps, est.periodoDe, est.periodoAte, "marcacao");
+  const pl = producaoPorEquipe(aps, est.periodoDe, est.periodoAte, "elevacao");
+  const unicas = function(p){ const s = {}; p.trechos.forEach(function(t){ s[t.id] = 1; }); return n(s); };
+  const cartao = function(s, p){
+    return '<div class="alv-rel__cartao alv-rel--' + s + '">' +
+      '<div class="alv-rel__cartao-r"><i></i>' + NOME[s] + " no período</div>" +
+      '<div class="alv-rel__cartao-v">' + nf(p.m2Total) + " <small>" + SERVICOS[s].unidade + "</small></div>" +
+      '<div class="alv-rel__cartao-s">' + unicas(p) + " paredes · " + p.diasTotais + " dias · " +
+        porDia(p.m2Total, p.diasTotais) + " " + SERVICOS[s].unidade + "/dia</div>" +
+    "</div>";
+  };
+  const nomes = Object.keys(Object.assign({}, pm.equipes, pl.equipes)).sort(ordemNome);
+  const linha = function(g, un){
+    if(!g) return "<td>—</td><td></td><td></td><td></td>";
+    const d = n(g.dias);
+    return "<td>" + nf(g.m2) + " " + un + "</td><td>" + n(g.pecas) + "</td><td>" + d + "</td><td>" + porDia(g.m2, d) + "</td>";
+  };
+  const tab = nomes.length
+    ? '<div class="alv-tabela-rolante"><table class="alv-tabela alv-rel__tab"><thead>' +
+        '<tr><th rowspan="2">Profissional</th><th colspan="4">Marcação</th><th colspan="4">Levante</th></tr>' +
+        "<tr><th>ML</th><th>Paredes</th><th>Dias</th><th>ML/dia</th><th>m²</th><th>Paredes</th><th>Dias</th><th>m²/dia</th></tr>" +
+      "</thead><tbody>" +
+      nomes.map(function(k){
+        return "<tr><td>" + esc(k) + "</td>" + linha(pm.equipes[k], "ML") + linha(pl.equipes[k], "m²") + "</tr>";
+      }).join("") +
+      "</tbody><tfoot><tr><td>Total</td>" +
+        "<td>" + nf(pm.m2Total) + " ML</td><td>" + unicas(pm) + "</td><td>" + pm.diasTotais + "</td><td>" + porDia(pm.m2Total, pm.diasTotais) + "</td>" +
+        "<td>" + nf(pl.m2Total) + " m²</td><td>" + unicas(pl) + "</td><td>" + pl.diasTotais + "</td><td>" + porDia(pl.m2Total, pl.diasTotais) + "</td>" +
+      "</tr></tfoot></table></div>"
+    : '<div class="vazio">Nenhuma execução lançada neste período.</div>';
+  return '<div class="alv-rel__cartoes alv-rel__cartoes--2">' + cartao("marcacao", pm) + cartao("elevacao", pl) + "</div>" + tab;
+}
+
+/* ---------- por pavimento, cada profissional ---------- */
+function porPavimento(pavs){
+  const r = producaoPorPavimento(aps, est.periodoDe, est.periodoAte);
+  const blocos = pavs.slice().reverse().filter(function(p){ return r[p.c]; }).map(function(p){
+    const P = r[p.c];
+    const cel = function(q, un){
+      const d = n(q.dias);
+      return q.qtd > 0 || n(q.pecas)
+        ? "<td>" + nf(q.qtd) + " " + un + "</td><td>" + n(q.pecas) + "</td><td>" + d + "</td>"
+        : "<td>—</td><td></td><td></td>";
+    };
+    return '<div class="alv-rel__pav">' +
+      "<h4>" + esc(p.n) + "</h4>" +
+      '<div class="alv-tabela-rolante"><table class="alv-tabela alv-rel__tab"><thead>' +
+        '<tr><th rowspan="2">Profissional</th><th colspan="3">Marcação</th><th colspan="3">Levante</th></tr>' +
+        "<tr><th>ML</th><th>Paredes</th><th>Dias</th><th>m²</th><th>Paredes</th><th>Dias</th></tr></thead><tbody>" +
+        Object.keys(P.equipes).sort(ordemNome).map(function(k){
+          const g = P.equipes[k];
+          return "<tr><td>" + esc(k) + "</td>" + cel(g.marcacao, "ML") + cel(g.elevacao, "m²") + "</tr>";
+        }).join("") +
+        "</tbody><tfoot><tr><td>Total " + esc(p.n) + "</td>" + cel(P.total.marcacao, "ML") + cel(P.total.elevacao, "m²") +
+      "</tr></tfoot></table></div></div>";
+  });
+  return blocos.length ? blocos.join("") : '<div class="vazio">Nenhuma execução lançada neste período.</div>';
+}
+
 function agora(){
   const d = new Date();
   return hojeISO().split("-").reverse().join("/") + " " +
@@ -181,6 +314,12 @@ export function desenharRelatorio(){
   const el = $("#alvRelatorioTela");
   if(!el) return;
   const { pavs, obra } = dadosRelatorio();
+  garantirLancamentos();
+  const temAps = aps !== null && !erroLeitura;
+  const datas = temAps ? datasPorPavimento(aps) : null;
+  const espera = !est.conectado ? '<div class="vazio">Entre na obra para ver as datas e a produção.</div>'
+    : erroLeitura ? '<div class="vazio">Não foi possível ler os lançamentos: ' + esc(erroLeitura) + "</div>"
+    : '<div class="alv-msg">Carregando lançamentos…</div>';
   const notaFora = [];
   if(obra.marcacao.fora.length) notaFora.push("marcação de " + obra.marcacao.fora.join(", "));
   if(obra.elevacao.fora.length) notaFora.push("levante de " + obra.elevacao.fora.join(", "));
@@ -192,22 +331,38 @@ export function desenharRelatorio(){
           '<div class="alv-rel__sub">Alvenaria de vedação · Villa Ninita · Poço da Panela · Rio Ave · ' +
           "emitido em " + agora() + (est.conectado ? "" : " · <b>sem conexão: apontamentos não carregados</b>") +
         "</div></div>" +
-        '<button type="button" class="btn btn--marca alv-rel__imprimir" id="alvRelImprimir">Imprimir / salvar PDF</button>' +
+        '<div class="alv-rel__botoes">' +
+          '<button type="button" class="btn btn--p alv-rel__imprimir" id="alvRelExportar">Exportar planilha (.xlsx)</button>' +
+          '<button type="button" class="btn btn--marca alv-rel__imprimir" id="alvRelImprimir">Imprimir / salvar PDF</button>' +
+          '<span class="alv-msg alv-rel__imprimir" id="alvRelExpMsg" role="status"></span>' +
+        "</div>" +
       "</div>" +
 
-      "<section><h3>Obra</h3>" + cartoes(obra) + "</section>" +
+      "<section><h3>Obra — avanço acumulado</h3>" + cartoes(obra) + "</section>" +
 
-      '<section class="alv-rel__quebra"><h3>Esquema do prédio — o que já foi feito</h3>' +
-        '<div class="alv-rel__predios">' + ORDEM.map(function(s){ return predio(pavs, s); }).join("") + "</div>" +
+      '<section class="alv-rel__quebra"><h3>Esquema do prédio — o que já foi feito e desde quando</h3>' +
+        '<div class="alv-rel__predios">' + ORDEM.map(function(s){ return predio(pavs, s, datas); }).join("") + "</div>" +
       "</section>" +
+
+      '<section class="alv-rel__quebra"><h3>Início e término por pavimento</h3>' +
+        (temAps ? tabelaDatas(pavs, datas) : espera) + "</section>" +
 
       '<section class="alv-rel__quebra"><h3>Percentual executado por pavimento</h3>' + grafico(pavs) + "</section>" +
 
       '<section class="alv-rel__quebra"><h3>Números</h3>' + tabela(pavs, obra) + "</section>" +
 
+      '<section class="alv-rel__quebra alv-rel__novapag"><h3>Produção no período — ' + esc(rotuloPeriodo()) + "</h3>" +
+        controlesPeriodo() + (temAps ? producaoPeriodo() : espera) + "</section>" +
+
+      '<section><h3>Por pavimento e profissional — ' + esc(rotuloPeriodo()) + "</h3>" +
+        (temAps ? porPavimento(pavs) : espera) + "</section>" +
+
       '<p class="alv-rel__nota">' +
         "Marcação em ML (metro linear) e levante em m², pelo último apontamento de cada parede. " +
         "Total = média simples de marcação e levante. " +
+        "Início = 1º apontamento do serviço no pavimento; término = último apontamento, quando o pavimento chega a 100%; " +
+        "dias corridos. A produção do período credita a cada profissional o avanço que ele fez em cada parede; " +
+        "paredes e dias do total não repetem a mesma parede nem o mesmo dia. " +
         "* Pavimento sem quantitativo no serviço: percentual pela média das paredes" +
         (notaFora.length ? " — fica fora do total em ML/m² da obra (" + esc(notaFora.join("; ")) + ")." : ".") +
       "</p>" +
