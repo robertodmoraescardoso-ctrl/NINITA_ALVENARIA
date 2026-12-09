@@ -1,5 +1,6 @@
 import { $, esc } from "../ui.js";
 import { lerApontamentos } from "./nuvem.js";
+import { htmlConsumoPredio } from "./consumo.js";
 import { SERVICOS, apartamentosDe, aptosAtivos, composicao, dataCurta, est, executado, hojeISO, linearDe, m2Executado, meuNome, nf, ni, nomeServico, percentual, pessoasDaEquipe, palletsDe, paredesDosAptos, paredesEmFoco, previsto, producaoPorEquipe, quantitativoMaterial, ROTULO, servicoAtual, somaPallets, status, temPallets, temArea, temPrevisto, unidade, visiveis } from "./modelo.js";
 
 /* ------------------------------------------------------------
@@ -448,8 +449,27 @@ function resumoServico(q, nome){
       : "");
 }
 
+/* escolha entre o pavimento do alto e o prédio inteiro */
+function seletorEscopo(predio){
+  const nomePav = (est.pavPorCodigo[est.pav] || {}).n || est.pav;
+  const chip = function(valor, rotulo, ligado){
+    return '<button type="button" class="chip-filtro" data-mescopo="' + valor + '" aria-pressed="' + ligado + '">' +
+      esc(rotulo) + "</button>";
+  };
+  return '<div class="chips" role="group" aria-label="Escopo do material" style="margin-bottom:10px">' +
+    chip("pavimento", "Pavimento · " + nomePav, !predio) + chip("predio", "Prédio inteiro", predio) + "</div>";
+}
+
 export function desenharMaterial(){
   const alvo = $("#alvMaterial");
+  if(est.materialEscopo === "predio"){
+    alvo.innerHTML = seletorEscopo(true) +
+      '<div class="alv-exportar">' +
+        '<button type="button" class="btn btn--p" id="alvExpPredio">Exportar prédio inteiro (.xlsx)</button>' +
+        '<span class="alv-msg" id="alvExpMsg" role="status"></span>' +
+      "</div>" + htmlConsumoPredio(desenharMaterial);
+    return;
+  }
   const sel = aptosAtivos(est.pav);
   const q = quantitativoMaterial(est.pav, sel);
   const nome = esc(q.nome) + (sel.length ? " · " + esc(sel.join(" + ")) : "");
@@ -461,7 +481,7 @@ export function desenharMaterial(){
       '<span class="alv-msg" id="alvExpMsg" role="status"></span>' +
     "</div>";
 
-  const topo = exportar + seletorApartamentos(apartamentosDe(est.pav), sel);
+  const topo = seletorEscopo(false) + exportar + seletorApartamentos(apartamentosDe(est.pav), sel);
 
   /* o resumo segue o serviço escolhido no alto: levante em m²,
      marcação em metro linear. A tabela de blocos é sempre do levante. */

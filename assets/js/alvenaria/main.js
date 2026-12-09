@@ -9,6 +9,7 @@ import { alternarApto, alternarSelecao, carregarCatalogo, composicao, definirMeu
 import { CHAVE_SB, URL_SB, apagarEquipe, apagarPerfil, cfgLocal, conectar, entrar, gravarEquipe,
          gravarPerfil, guardarCfgLocal, lerEquipes, lerPerfis, lerPlano, lerSituacao,
          problemaConfig, sair, sessaoAtual, usuario } from "./nuvem.js";
+import { recarregarConsumo } from "./consumo.js";
 import { lancamentosLidos, definirPeriodo, desenharAptosMapa, desenharEquipes, desenharFiltros, desenharIndicadores, desenharMaterial,
          desenharPavimentos, desenharPerfis, desenharPrazos, desenharProducao } from "./paineis.js";
 import { alternarInversao, aplicarZoom, desenharMosaico, desenharPlanta, irAtePeca, mudarZoom, pintarPinos } from "./vistas.js";
@@ -200,7 +201,7 @@ definirRepintarLote(repintar);
 document.addEventListener("click", function(ev){
   const alvo = ev.target.closest(
     "[data-pav],[data-aba],[data-vista],[data-zoom],[data-inverter],[data-filtro],[data-peca]," +
-    "[data-pct],[data-lpct],[data-apto],[data-eqdel],[data-perfdel],[data-apdel],[data-selecionar],[data-periodo],[data-servico]," +
+    "[data-pct],[data-lpct],[data-apto],[data-eqdel],[data-perfdel],[data-apdel],[data-selecionar],[data-periodo],[data-servico],[data-mescopo]," +
     "#alvFechar,#alvRegistrar,#alvSalvarPlano,#btnEntrar,#btnSalvarCfg,#alvSair,#alvCortina," +
     "#alvEqAdd,#alvPerfAdd,#alvExpPav,#alvExpPredio,#alvExpEquipes,#alvRelImprimir,#alvRelExportar," +
     "#alvLoteMaterial,#alvLotePlanejar,#alvLoteApontar,#alvLoteLimpar,#alvLoteRegistrar,#alvLoteSalvarPlano");
@@ -210,6 +211,12 @@ document.addEventListener("click", function(ev){
     definirPeriodo(Number(alvo.dataset.periodo));
     desenharProducao();
     if(est.aba === "relatorio") desenharRelatorio();
+    return;
+  }
+  if(alvo.dataset.mescopo){
+    est.materialEscopo = alvo.dataset.mescopo;
+    if(est.materialEscopo === "predio") recarregarConsumo();
+    repintar();
     return;
   }
   if(alvo.dataset.apdel){ excluirApontamento(alvo); return; }
@@ -262,6 +269,7 @@ document.addEventListener("click", function(ev){
 
   if(alvo.dataset.pav){
     est.pav = alvo.dataset.pav; est.busca = "";
+    est.materialEscopo = "pavimento";
     limparSelecao();   /* seleção não atravessa pavimento */
     guardarCfgLocal("pav", est.pav);
     repintar();

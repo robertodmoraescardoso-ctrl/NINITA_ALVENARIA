@@ -385,6 +385,18 @@ Os números da tela e da planilha saem da mesma função
 discordar. Os valores vão como **número**, não texto — dá para somar,
 filtrar e montar tabela dinâmica direto no Excel.
 
+### Consumo do prédio inteiro (tela)
+
+No alto da aba Material, os chips **Pavimento · &lt;nome&gt;** e
+**Prédio inteiro** (`est.materialEscopo`) trocam a visão. No prédio
+inteiro (`consumo.js`), uma linha por SKU: previsto, assentado por
+torre (`torreDe`; "Sem torre" só aparece se alguma parede com material
+não tiver apartamento), assentado total, %, **enviado líquido**
+(envios − devoluções de `alvenaria_estoque`, lido ao abrir a visão),
+**no andar** (enviado − assentado, vermelho se negativo), falta
+assentar e pallets. SKU sem número de pallet fica com "—" nas colunas
+do almoxarifado. Tocar num pavimento volta para a visão do pavimento.
+
 O assentado continua sendo estimado (previsto × % de levante
 apontado); a nota vai no rodapé de cada aba. Semienterrado, Academia
 e Cobertura aparecem sem material porque não têm elevação publicada.
