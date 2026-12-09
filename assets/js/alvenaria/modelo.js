@@ -675,10 +675,11 @@ function novoGrupo(){
   return { marcacao: { qtd: 0, pecas: {}, dias: {} }, elevacao: { qtd: 0, pecas: {}, dias: {} } };
 }
 
-/* Quem pode assinar cada serviço (combinado em 02/12/2026): só estes
-   dois marcam. Para liberar a Sarf, é acrescentar "Sarf" aqui.
-   Serviço sem lista aceita qualquer equipe ativa. */
-export const EQUIPES_FIXAS = { marcacao: ["Matias", "Sebastião"] };
+/* Quem pode assinar cada serviço. Serviço sem lista aceita qualquer
+   equipe ativa da aba Equipes, mais "Outra (digitar)". A marcação
+   ficou presa a Matias e Sebastião de 02/12 a 09/12/2026; desde então
+   aceita todas as equipes ativas, como o levante. */
+export const EQUIPES_FIXAS = {};
 
 /* nomes para a lista suspensa de "quem executou" */
 export function nomesDeEquipe(servico){

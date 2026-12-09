@@ -300,9 +300,10 @@ com a data original; relançar sem equipe não tira o crédito de ninguém.
 A soma dos trechos é sempre o executado atual do mapa (`trechosDaPeca`,
 em `modelo.js`).
 
-**Quem pode assinar cada serviço.** `EQUIPES_FIXAS`, em `modelo.js`: a
-marcação só aceita Matias e Sebastião (combinado em 02/12/2026). Para
-liberar a Sarf, acrescente o nome na lista.
+**Quem pode assinar cada serviço.** `EQUIPES_FIXAS`, em `modelo.js`, está
+vazio: marcação e levante aceitam qualquer equipe ativa da aba Equipes,
+mais "Outra (digitar)". Para prender um serviço a uma lista fechada,
+ponha `{ marcacao: ["Nome", ...] }`.
 
 **Planilha por equipe.** *Exportar por equipe (.xlsx)* sai no período da
 tela, com os dois serviços: `Resumo por equipe` (SOMASES da outra aba) e
