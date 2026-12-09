@@ -72,7 +72,9 @@ export function htmlConsumoPredio(redesenhar){
     return '<h2 class="alv-titulo">Consumo por SKU · prédio inteiro</h2>' +
       '<div class="vazio">Nenhum pavimento tem quantitativo de material publicado.</div>';
   }
-  const comEstoque = movs !== null;
+  /* sem nenhum envio lançado, "no andar" seria só o assentado com sinal trocado */
+  const semEnvio = movs !== null && !(movs || []).some(function(m){ return m.tipo === "envio"; });
+  const comEstoque = movs !== null && !semEnvio;
   const comPallet = temPallets();
   const r = function(v){ return Math.round(v || 0); };
   const soma = function(ids, obj){ return ids.reduce(function(s, i){ return s + (obj[i] || 0); }, 0); };
@@ -115,6 +117,9 @@ export function htmlConsumoPredio(redesenhar){
 
   const aviso = erro
     ? '<div class="alv-msg erro">O estoque não pôde ser lido: as colunas de envio ficam em branco. <small>' + esc(erro) + "</small></div>"
+    : semEnvio
+      ? '<div class="alv-msg">Nenhum envio para os andares foi lançado na aba Estoque: as colunas <b>Enviado líquido</b> e ' +
+        "<b>No andar</b> ficam em branco até o primeiro envio.</div>"
     : (!comEstoque ? '<div class="alv-msg">Lendo o estoque…</div>' : "");
 
   return '<h2 class="alv-titulo">Consumo por SKU · prédio inteiro</h2>' +
