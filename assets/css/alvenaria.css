@@ -516,3 +516,4 @@
 .alv-perda__barra{position:relative;display:inline-block;width:120px;height:8px;border-radius:4px;background:var(--linha,rgba(127,127,127,.18));vertical-align:middle}
 .alv-perda__barra::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--texto-3)}
 .alv-perda__barra i{position:absolute;top:0;bottom:0;border-radius:4px}
+.alv-perda__sem td{color:var(--texto-3)}
