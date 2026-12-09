@@ -15,6 +15,7 @@ import { lancamentosLidos, definirPeriodo, desenharAptosMapa, desenharEquipes, d
 import { alternarInversao, aplicarZoom, desenharMosaico, desenharPlanta, irAtePeca, mudarZoom, pintarPinos } from "./vistas.js";
 import { exportarEquipes, exportarMaterial } from "./exportar.js";
 import { desenharEstoque } from "./estoque.js";
+import { desenharPerdas } from "./perdas.js";
 import { desenharRelatorio, imprimirRelatorio, recarregarRelatorio, exportarDoRelatorio } from "./relatorio.js";
 
 /* ------------------------------------------------------------
@@ -150,13 +151,13 @@ function repintar(){
   desenharPavimentos();
   desenharIndicadores();
 
-  const abas = { mapa:"#alvMapa", prazos:"#alvPrazosTela", equipes:"#alvEquipesTela", material:"#alvMaterial", estoque:"#alvEstoqueTela", relatorio:"#alvRelatorioTela" };
+  const abas = { mapa:"#alvMapa", prazos:"#alvPrazosTela", equipes:"#alvEquipesTela", material:"#alvMaterial", estoque:"#alvEstoqueTela", perdas:"#alvPerdasTela", relatorio:"#alvRelatorioTela" };
   for(const k in abas){ const el = $(abas[k]); if(el) el.classList.toggle("oculto", est.aba !== k); }
   /* o relatório é da obra inteira e dos dois serviços: o seletor de
      serviço, os pavimentos e os indicadores do pavimento saem da frente */
   ["main > .alv-servico", "#alvPavs", "#alvIndicadores"].forEach(function(sel){
     const el = document.querySelector(sel);
-    if(el) el.classList.toggle("oculto", est.aba === "relatorio");
+    if(el) el.classList.toggle("oculto", est.aba === "relatorio" || est.aba === "perdas");
   });
   Array.prototype.forEach.call(document.querySelectorAll("[data-aba]"), function(b){
     b.setAttribute("aria-selected", String(b.dataset.aba === est.aba));
@@ -281,6 +282,7 @@ document.addEventListener("click", function(ev){
     repintar();
     if(est.aba === "equipes") desenharEquipes();
     if(est.aba === "estoque") desenharEstoque(true);
+    if(est.aba === "perdas") desenharPerdas(true);
     if(est.aba === "relatorio") recarregarRelatorio();
     return;
   }

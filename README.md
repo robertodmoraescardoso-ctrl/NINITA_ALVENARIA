@@ -716,3 +716,27 @@ quem aponta usa o celular no andar, muitas vezes contra a luz:
 A prancha de 1ª fiada é preta sobre branco; o site a mostra invertida
 por padrão, para não virar uma lâmina de luz no meio do painel. O
 botão **Invertida**, na barra da planta, volta ao desenho original.
+
+## Aba Perdas (`perdas.js`)
+
+Por SKU com número de pallet:
+
+- **Recebido**: soma das `entrada`.
+- **Saldo**: se há `contagem`, é a contagem e, depois dela, as entradas
+  menos as quebras posteriores. Envio e devolução não mudam esse saldo,
+  porque a contagem deve somar almoxarifado e andares. Sem contagem,
+  vale o saldo do almoxarifado: tudo o que subiu conta como gasto.
+- **Gasto** = recebido − saldo.
+- **Projeto assentado** = Σ blocos da parede × % de levante.
+- **Perda** = gasto ÷ projeto − 1. Fica em vermelho acima de 5%.
+  Perda negativa indica paginação fora do projeto: houve troca de
+  bloco.
+
+Replanejamento pelo consumo real:
+
+- **Fator**: é gasto ÷ projeto do SKU quando o SKU já tem pelo menos
+  300 blocos de projeto assentados. Senão, usa o fator geral da obra
+  (Σ gasto ÷ Σ projeto dos SKUs com recebimento).
+- **Pedir** = ⌈falta × fator − saldo⌉, convertido em pallets com
+  ⌈÷ blocos por pallet⌉.
+- Ao lado vem o pedido pelo projeto (fator 1), para comparar.

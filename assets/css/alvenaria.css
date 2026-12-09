@@ -511,3 +511,8 @@
   .alv-rel__torres th,.alv-rel__torres td{padding:4px 5px !important}
 }
 .alv-rel__nao{text-align:center !important;color:var(--rel-tinta-3);font-style:italic}
+
+/* aba Perdas: barra centrada no zero (direita = perda, esquerda = usou menos) */
+.alv-perda__barra{position:relative;display:inline-block;width:120px;height:8px;border-radius:4px;background:var(--linha,rgba(127,127,127,.18));vertical-align:middle}
+.alv-perda__barra::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--texto-3)}
+.alv-perda__barra i{position:absolute;top:0;bottom:0;border-radius:4px}

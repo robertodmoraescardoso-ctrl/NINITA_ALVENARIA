@@ -106,6 +106,7 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--borda);color:
     <li><a href="#material">Material e pallets</a></li>
     <li><a href="#estoque">Estoque: lançamentos e kanban</a></li>
     <li><a href="#ler">Estoque: como ler os números</a></li>
+    <li><a href="#perdas">Perdas e replanejamento de pedidos</a></li>
     <li><a href="#regras">Regras que não podem falhar</a></li>
     <li><a href="#problemas">Quando algo não bate</a></li>
   </ol>
@@ -300,6 +301,30 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--borda);color:
   <p><b>Exportar planilha (.xlsx)</b> sai com as abas Resumo por equipe, Datas por torre, Por pavimento, Datas por pavimento e Peças por equipe.</p>
   <p>O botão <b>Imprimir / salvar PDF</b> gera uma folha A4 clara, com a data e a hora de emissão. No celular, escolha “Salvar como PDF” na tela de impressão.</p>
   <div class="quadro"><p>O asterisco (*) marca pavimento sem quantitativo naquele serviço (semienterrado, academia, levante da cobertura): o % vem da média das paredes e não entra no total em m/m² da obra. Os números são os do último apontamento de cada parede.</p></div>
+</section>
+
+<section id="perdas">
+  <h2>Perdas: recebido × gasto × projeto</h2>
+  <p>A aba <span class="rotulo">Perdas</span> mostra, bloco a bloco, quanto foi gasto além do projeto e quanto pedir para terminar a obra. Para funcionar, lance na aba <span class="rotulo">Estoque</span>:</p>
+  <ul>
+    <li><b>Recebimento</b>: tudo o que chegou na obra até hoje, por bloco.</li>
+    <li><b>Contagem física</b>: o que sobrou sem assentar, <b>somando o almoxarifado e o que está solto nos andares</b>.</li>
+  </ul>
+  <p>As contas, para cada bloco:</p>
+  <ul>
+    <li><b>Gasto</b> = recebido − saldo contado. Depois da contagem, envio para o andar não conta como gasto, porque o material continua na obra.</li>
+    <li><b>Projeto assentado</b> = blocos de projeto × % de levante apontado em cada parede.</li>
+    <li><b>Perda</b> = gasto ÷ projeto assentado − 1. Fica em vermelho acima de 5%.</li>
+  </ul>
+  <p><b>Quais blocos estouraram</b>: ordenado pelo que foi gasto a mais. A barra vai para a direita quando há perda e para a esquerda, em azul, quando o gasto ficou <b>abaixo</b> do projeto. Gasto abaixo do projeto quer dizer que a paginação trocou aquele bloco por outro: procure qual estourou na mesma família.</p>
+  <p><b>Replanejar os próximos pedidos</b>:</p>
+  <ul>
+    <li><b>Fator real</b> = gasto ÷ projeto de cada bloco. Exemplo: 1,20 quer dizer que se gasta 20% a mais.</li>
+    <li>Bloco com menos de 300 blocos de projeto assentados usa o fator geral da obra.</li>
+    <li><b>Vai precisar</b> = falta assentar × fator.</li>
+    <li><b>Pedir</b> = vai precisar − saldo, em pallets arredondados para cima. Ao lado aparece o que seria pedido pelo projeto, para comparar.</li>
+  </ul>
+  <div class="quadro alerta"><p>Parede levantada e não apontada aparece como perda. Mantenha o levante em dia antes de usar estes números.</p></div>
 </section>
 
 <section id="regras">
