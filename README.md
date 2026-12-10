@@ -79,7 +79,12 @@ voltaram a pedido do Roberto: o filtro `ehParede`, em
   (881 blocos no térreo, 578 em cada tipo). Cobertura e semienterrado
   só têm o código, sem m², como as PR desses andares.
 - **Marcação:** o projeto não traz metro linear de shaft, então a
-  marcação dele é lançada só em %, sem somar metros.
+  marcação dele é lançada só em %, sem somar metros. Exceção: no tipo,
+  SH005, SH006, SH012, SH013, SH018, SH019, SH025, SH027, SH033 e
+  SH034 têm o comprimento medido na planta de 1ª fiada
+  (`POCO_ALV_PE_006_TP-1FIA_R00`), conferido pelo Roberto em 10/12/2026:
+  soma dos trechos a e b pela face externa, menos 0,09 m no canto,
+  margem de uns 3 cm.
 - **Apartamento:** o croqui só lista PR. `aptoDosShafts` põe cada shaft
   no apartamento da parede PR mais próxima na prancha de 1ª fiada
   (`w.aptoPorPosicao` guarda qual PR decidiu).
