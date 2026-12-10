@@ -672,7 +672,11 @@ quantas peças e quantos m² estão escolhidos. Dali saem três ações:
 - **Planejar** — responsável e prazo para todas. Campo em branco não
   apaga o que já existe.
 
-Na planta, o pino escolhido ganha um anel claro; shaft com mais de um
+Na planta, no modo de seleção os pinos não escolhidos esmaecem e o
+escolhido cresce, com anel amarelo, ✓ e o código; peça com o código
+impresso mais de uma vez na prancha (PR080 do tipo, shafts) acende
+todos os pinos, mas conta uma vez. O botão mostra quantas: *Sair da
+seleção (N)*. Antes, com um anel claro só, shaft com mais de um
 pino acende todos. **Marcar visíveis** (aparece no modo de seleção)
 marca de uma vez tudo o que passa no filtro, na busca e nos
 apartamentos escolhidos. A seleção atravessa a troca entre planta e

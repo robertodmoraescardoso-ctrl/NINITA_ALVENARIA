@@ -181,7 +181,7 @@ function repintar(){
     if(bv) bv.classList.toggle("oculto", !est.selecionando);
     bs.setAttribute("aria-pressed", String(est.selecionando));
     bs.textContent = est.selecionando
-      ? (quantasSelecionadas() ? "Sair da seleção" : "Cancelar seleção")
+      ? (quantasSelecionadas() ? "Sair da seleção (" + quantasSelecionadas() + ")" : "Cancelar seleção")
       : "Selecionar várias";
     bs.classList.toggle("btn--marca", est.selecionando);
     if(naPlanta) desenharPlanta(); else desenharMosaico();
@@ -328,7 +328,7 @@ document.addEventListener("click", function(ev){
       pintarPinos();
       desenharBarraLote();
       const bs = $("#alvSelecionar");
-      if(bs) bs.textContent = quantasSelecionadas() ? "Sair da seleção" : "Cancelar seleção";
+      if(bs) bs.textContent = quantasSelecionadas() ? "Sair da seleção (" + quantasSelecionadas() + ")" : "Cancelar seleção";
     } else if(est.selecionando && est.vista === "mosaico" && est.aba === "mapa"){
       alternarSelecao(alvo.dataset.peca);
       /* mexe só na peça tocada e na barra: redesenhar o pavimento
@@ -347,7 +347,7 @@ document.addEventListener("click", function(ev){
       if(!marcada && visto) visto.remove();
       desenharBarraLote();
       const bs = $("#alvSelecionar");
-      if(bs) bs.textContent = quantasSelecionadas() ? "Sair da seleção" : "Cancelar seleção";
+      if(bs) bs.textContent = quantasSelecionadas() ? "Sair da seleção (" + quantasSelecionadas() + ")" : "Cancelar seleção";
     } else {
       abrirFicha(alvo.dataset.peca);
     }

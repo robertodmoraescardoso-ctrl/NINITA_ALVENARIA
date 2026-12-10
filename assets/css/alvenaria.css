@@ -110,8 +110,18 @@
 .alv-pino.semquant{background:var(--st-semquant)}
 .alv-pino.apagado{opacity:.2}
 .alv-pino.alvo{box-shadow:0 0 0 3px var(--marca-clara),0 0 0 5px rgba(0,0,0,.6)}
-/* escolhida para o lote: anel grosso, acima do apagado */
-.alv-pino.escolhida{opacity:1;box-shadow:0 0 0 3px var(--marca-clara),0 0 0 5px #08121f;z-index:2}
+/* no modo de seleção: quem não foi escolhida esmaece; a escolhida
+   cresce, ganha anel amarelo e um ✓ — não pode parecer com a borda
+   branca que todo pino tem */
+.alv-tela.selecionando .alv-pino:not(.escolhida){opacity:.35;filter:grayscale(.5)}
+.alv-tela.selecionando .alv-pino.apagado:not(.escolhida){opacity:.12}
+.alv-pino.escolhida{opacity:1;filter:none;z-index:3;
+  transform:translate(-50%,-50%) scale(1.35);
+  border-color:#08121f;
+  box-shadow:0 0 0 3px #ffd23f,0 0 0 5px #08121f}
+.alv-pino.escolhida::before{content:"✓";position:absolute;inset:0;display:grid;place-items:center;
+  color:#08121f;font-size:calc(var(--alv-pino-d,14px) * .7);font-weight:800;line-height:1}
+.alv-tela.selecionando .alv-pino.escolhida .alv-rot{display:block}
 .alv-tela.selecionando .alv-pino{cursor:copy}
 /* área de toque maior que o desenho, sem engordar o pino */
 .alv-pino::after{content:"";position:absolute;inset:-11px;border-radius:50%}
