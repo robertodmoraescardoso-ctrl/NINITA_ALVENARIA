@@ -101,11 +101,9 @@ export async function carregarCatalogo(){
   est.porPavimento = {};
   est.pavPorCodigo = {};
 
-  /* Só paredes PR. O projeto também numera os shafts (SH), mas eles
-     ficam fora do controle de alvenaria desta obra: saem aqui, na
-     carga, e com isso somem do mapa, da planta, dos totais, do lote
-     e dos painéis de uma vez. O JSON continua com eles. */
-  const ehParede = function(c){ return /^PR/i.test(String(c || "")); };
+  /* Paredes PR e shafts SH. Os shafts ficaram fora de 12/11 a
+     10/12/2026; voltaram a pedido do Roberto. */
+  const ehParede = function(c){ return /^(PR|SH)/i.test(String(c || "")); };
 
   for(const p of cat.pavimentos){
     est.pavPorCodigo[p.c] = p;
@@ -134,10 +132,43 @@ export async function carregarCatalogo(){
       /* parede em cima da divisa: os dois vizinhos; ela conta só no 1º */
       w.divisa = (divisao && divisao.divisas && divisao.divisas[w.codigo]) || null;
     }
+    aptoDosShafts(lista, est.plantas[p.jogo]);
     est.porPavimento[p.c] = lista;
     for(const w of lista){ est.paredes.push(w); est.porId[w.id] = w; }
   }
   return est;
+}
+
+/* ------------------------------------------------------------
+   Apartamento dos shafts
+
+   O croqui de apartamentos só lista as paredes PR. Cada shaft vai
+   para o apartamento da parede PR mais próxima na prancha de 1ª
+   fiada (distância entre os alvos de toque, em pixels da prancha).
+   ------------------------------------------------------------ */
+function aptoDosShafts(lista, planta){
+  if(!planta || !planta.marcas) return;
+  const porCodigo = {};
+  for(const w of lista) porCodigo[w.codigo] = w;
+  const pr = [], sh = {};
+  for(const m of planta.marcas){
+    const w = porCodigo[m[0]];
+    if(!w) continue;
+    const pt = [m[1] * planta.w, m[2] * planta.h];
+    if(w.tipo === "s" || /^SH/i.test(w.codigo)){ (sh[w.codigo] || (sh[w.codigo] = [])).push(pt); }
+    else if(w.aptos.length) pr.push({ w: w, pt: pt });
+  }
+  if(!pr.length) return;
+  for(const c in sh){
+    const w = porCodigo[c];
+    if(w.aptos.length) continue;
+    let melhor = null, dist = Infinity;
+    for(const a of sh[c]) for(const b of pr){
+      const d = Math.hypot(a[0] - b.pt[0], a[1] - b.pt[1]);
+      if(d < dist){ dist = d; melhor = b.w; }
+    }
+    if(melhor){ w.aptos = [melhor.aptos[0]]; w.aptoPorPosicao = melhor.codigo; }
+  }
 }
 
 /* ---------- regras ---------- */

@@ -68,27 +68,30 @@ No **banco** fica só o que a obra produz: apontamento, planejamento e
 as equipes. Trocar uma prancha por revisão nova significa refazer os
 dois arquivos de `assets/dados/` junto com o PNG — não mexe no banco.
 
-### Só paredes PR
+### Paredes PR e shafts SH
 
 O projeto numera dois tipos de peça: paredes (`PRxxx`) e shafts
-(`SHxxx`). **Este sistema controla só as PR.** Os shafts — 47 no térreo,
-34 em cada pavimento tipo, 65 na cobertura e 3 no semienterrado, 319 no
-prédio — saem na carga do catálogo (`carregarCatalogo`, em `modelo.js`)
-e com isso somem de tudo de uma vez: mosaico, pinos da planta, busca,
-totais, lote, prazos e material.
+(`SHxxx`). Os shafts ficaram fora do controle de 12/11 a 10/12/2026 e
+voltaram a pedido do Roberto: o filtro `ehParede`, em
+`carregarCatalogo` (`modelo.js`), aceita PR e SH.
 
-Os dois JSON continuam com os shafts, intactos. Se um dia eles
-voltarem ao controle, é tirar o filtro `ehParede` — uma linha — e
-nada mais muda, porque os dados nunca saíram.
+- **Quantitativo:** térreo e tipo têm m², blocos e SKU por shaft
+  (881 blocos no térreo, 578 em cada tipo). Cobertura e semienterrado
+  só têm o código, sem m², como as PR desses andares.
+- **Marcação:** o projeto não traz metro linear de shaft, então a
+  marcação dele é lançada só em %, sem somar metros.
+- **Apartamento:** o croqui só lista PR. `aptoDosShafts` põe cada shaft
+  no apartamento da parede PR mais próxima na prancha de 1ª fiada
+  (`w.aptoPorPosicao` guarda qual PR decidiu).
 
-| Pavimento | Paredes PR |
-|---|---|
-| Semienterrado | 81 |
-| Térreo | 119 |
-| Tipo (cada, ×6) | 104 |
-| Academia | 5 |
-| Cobertura | 124 |
-| **Prédio** | **953** |
+| Pavimento | Paredes PR | Shafts SH |
+|---|---|---|
+| Semienterrado | 81 | 3 |
+| Térreo | 119 | 47 |
+| Tipo (cada, ×6) | 104 | 34 |
+| Academia | 5 | 0 |
+| Cobertura | 124 | 65 |
+| **Prédio** | **953** | **319** |
 
 ---
 
