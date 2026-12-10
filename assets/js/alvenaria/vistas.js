@@ -140,11 +140,14 @@ export function pintarPinos(){
   const vis = {};
   visiveis().forEach(function(w){ vis[w.id] = true; });
   const filtrando = est.filtro !== "todas" || !!est.busca.trim() || aptosAtivos(est.pav).length > 0;
+  tela.classList.toggle("selecionando", !!est.selecionando);
   Array.prototype.forEach.call(tela.querySelectorAll(".alv-pino"), function(b){
     const w = est.porId[b.dataset.peca];
     if(!w) return;
     const s = status(w);
-    b.className = "alv-pino " + s + (filtrando && !vis[w.id] ? " apagado" : "");
+    b.className = "alv-pino " + s + (filtrando && !vis[w.id] ? " apagado" : "") +
+      (est.selecionando && est.selecao[w.id] ? " escolhida" : "");
+    if(est.selecionando) b.setAttribute("aria-pressed", String(!!est.selecao[w.id])); else b.removeAttribute("aria-pressed");
     b.title = w.codigo + " · " + ROTULO[s] + " · " + percentual(w) + "%";
   });
 }

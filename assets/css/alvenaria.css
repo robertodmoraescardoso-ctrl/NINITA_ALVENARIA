@@ -110,6 +110,9 @@
 .alv-pino.semquant{background:var(--st-semquant)}
 .alv-pino.apagado{opacity:.2}
 .alv-pino.alvo{box-shadow:0 0 0 3px var(--marca-clara),0 0 0 5px rgba(0,0,0,.6)}
+/* escolhida para o lote: anel grosso, acima do apagado */
+.alv-pino.escolhida{opacity:1;box-shadow:0 0 0 3px var(--marca-clara),0 0 0 5px #08121f;z-index:2}
+.alv-tela.selecionando .alv-pino{cursor:copy}
 /* área de toque maior que o desenho, sem engordar o pino */
 .alv-pino::after{content:"";position:absolute;inset:-11px;border-radius:50%}
 .alv-pino .alv-rot{

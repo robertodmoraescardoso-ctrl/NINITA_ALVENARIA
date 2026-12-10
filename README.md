@@ -658,7 +658,7 @@ Aba *Relatório* (`assets/js/alvenaria/relatorio.js`): obra inteira, os três se
 
 ## Seleção em lote
 
-No **Mosaico**, o botão *Selecionar várias* entra no modo de seleção:
+Na **Planta** ou no **Mosaico**, o botão *Selecionar várias* entra no modo de seleção:
 cada toque marca ou desmarca uma parede e uma barra no rodapé mostra
 quantas peças e quantos m² estão escolhidos. Dali saem três ações:
 
@@ -672,8 +672,12 @@ quantas peças e quantos m² estão escolhidos. Dali saem três ações:
 - **Planejar** — responsável e prazo para todas. Campo em branco não
   apaga o que já existe.
 
-A seleção vale só no mosaico e zera ao trocar de pavimento — apontar
-em peça que não está na tela é pedido de engano.
+Na planta, o pino escolhido ganha um anel claro; shaft com mais de um
+pino acende todos. **Marcar visíveis** (aparece no modo de seleção)
+marca de uma vez tudo o que passa no filtro, na busca e nos
+apartamentos escolhidos. A seleção atravessa a troca entre planta e
+mosaico e zera ao trocar de pavimento — apontar em peça que não está
+na tela é pedido de engano.
 
 ---
 

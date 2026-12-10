@@ -5,7 +5,7 @@ import { abrirApontarLote, abrirMaterialLote, abrirPlanejarLote, definirRepintar
          desenharBarraLote, registrarLote, salvarPlanoLote } from "./lote.js";
 import { alternarApto, alternarSelecao, carregarCatalogo, composicao, definirMeuNome, diasDoIntervalo, est,
          hojeISO, limparSelecao, listaDePessoas, previsto, percentual, quantasSelecionadas,
-         temArea, temPrevisto, textoDePessoas, unidade } from "./modelo.js";
+         temArea, temPrevisto, textoDePessoas, unidade, visiveis } from "./modelo.js";
 import { CHAVE_SB, URL_SB, apagarEquipe, apagarPerfil, cfgLocal, conectar, entrar, gravarEquipe,
          gravarPerfil, guardarCfgLocal, lerEquipes, lerPerfis, lerPlano, lerSituacao,
          problemaConfig, sair, sessaoAtual, usuario } from "./nuvem.js";
@@ -173,11 +173,12 @@ function repintar(){
     Array.prototype.forEach.call(document.querySelectorAll("[data-vista]"), function(b){
       b.setAttribute("aria-pressed", String(b.dataset.vista === est.vista));
     });
-    /* selecionar várias só faz sentido no mosaico: na planta o zoom
-       está sempre em cima de um pedaço, e o lote some da vista */
-    if(naPlanta && est.selecionando){ est.selecionando = false; limparSelecao(); }
+    /* selecionar várias vale na planta e no mosaico (desde 10/12/2026);
+       a seleção atravessa a troca de vista */
     const bs = $("#alvSelecionar");
-    bs.classList.toggle("oculto", naPlanta);
+    bs.classList.remove("oculto");
+    const bv = $("#alvMarcarVisiveis");
+    if(bv) bv.classList.toggle("oculto", !est.selecionando);
     bs.setAttribute("aria-pressed", String(est.selecionando));
     bs.textContent = est.selecionando
       ? (quantasSelecionadas() ? "Sair da seleção" : "Cancelar seleção")
@@ -205,7 +206,7 @@ document.addEventListener("click", function(ev){
     "[data-pct],[data-lpct],[data-apto],[data-eqdel],[data-perfdel],[data-apdel],[data-selecionar],[data-periodo],[data-servico],[data-mescopo]," +
     "#alvFechar,#alvRegistrar,#alvSalvarPlano,#btnEntrar,#btnSalvarCfg,#alvSair,#alvCortina," +
     "#alvEqAdd,#alvPerfAdd,#alvExpPav,#alvExpPredio,#alvExpEquipes,#alvRelImprimir,#alvRelExportar," +
-    "#alvLoteMaterial,#alvLotePlanejar,#alvLoteApontar,#alvLoteLimpar,#alvLoteRegistrar,#alvLoteSalvarPlano");
+    "#alvLoteMaterial,#alvLotePlanejar,#alvLoteApontar,#alvLoteLimpar,#alvLoteRegistrar,#alvLoteSalvarPlano,#alvMarcarVisiveis");
   if(!alvo) return;
 
   if(alvo.dataset.periodo !== undefined){
@@ -242,6 +243,11 @@ document.addEventListener("click", function(ev){
   if(alvo.dataset.selecionar){
     est.selecionando = !est.selecionando;
     if(!est.selecionando) limparSelecao();
+    repintar();
+    return;
+  }
+  if(alvo.id === "alvMarcarVisiveis"){
+    visiveis().forEach(function(w){ est.selecao[w.id] = true; });
     repintar();
     return;
   }
@@ -316,7 +322,14 @@ document.addEventListener("click", function(ev){
   if(alvo.dataset.peca){
     /* no mosaico em modo de seleção o toque marca a peça;
        na planta e fora do modo, abre a ficha como sempre */
-    if(est.selecionando && est.vista === "mosaico" && est.aba === "mapa"){
+    if(est.selecionando && est.vista === "planta" && est.aba === "mapa"){
+      /* shaft pode ter mais de um pino: pintarPinos acerta todos */
+      alternarSelecao(alvo.dataset.peca);
+      pintarPinos();
+      desenharBarraLote();
+      const bs = $("#alvSelecionar");
+      if(bs) bs.textContent = quantasSelecionadas() ? "Sair da seleção" : "Cancelar seleção";
+    } else if(est.selecionando && est.vista === "mosaico" && est.aba === "mapa"){
       alternarSelecao(alvo.dataset.peca);
       /* mexe só na peça tocada e na barra: redesenhar o pavimento
          inteiro a cada toque trava o celular num andar de 189 peças */
