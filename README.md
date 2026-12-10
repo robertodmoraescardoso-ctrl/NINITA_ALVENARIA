@@ -708,11 +708,30 @@ apontar. Sem usuário ninguém entra, e sem entrar ninguém grava.
 
 ## Publicar
 
-O GitHub Pages publica a branch `main`:
+O GitHub Pages publica a branch `main`. Antes do commit, grave a
+versão nova:
 
 ```bash
+sh scripts/versao.sh
+git add -A && git commit -m "..."
 git push origin main
 ```
+
+**Por que a versão.** O GitHub Pages deixa cada arquivo 10 minutos no
+cache do navegador. Sem versão, o navegador juntava o `index.html` novo
+com módulos antigos e o que era novo só aparecia com Ctrl+Shift+R. O
+carregador no fim do `index.html` lê `assets/versao.json` sempre sem
+cache e, com um import map, manda cada módulo da lista para
+`arquivo.js?v=<carimbo>`. Os CSS marcados com `data-versao` e os JSON de
+`assets/dados/` (`comVersao`, em `modelo.js`) levam o mesmo carimbo.
+Carimbo novo = endereço novo = o navegador baixa de novo.
+
+`scripts/versao.sh` grava o carimbo (data e hora) e a lista de módulos
+(`git ls-files` de `assets/js` e `config.js`). Módulo novo entra na
+lista sozinho ao rodar o script. Esquecer o script não quebra nada:
+volta só o atraso de até 10 minutos. O próprio `index.html` continua
+com os 10 minutos do GitHub Pages; para ver uma tela nova na hora,
+basta recarregar a página uma vez.
 
 ---
 

@@ -78,23 +78,29 @@ export function servicoAtual(){ return SERVICOS[est.servico] ? est.servico : "el
 export function unidade(s){ return SERVICOS[s || servicoAtual()].unidade; }
 export function nomeServico(s){ return SERVICOS[s || servicoAtual()].nome; }
 
+/* dados do projeto com o carimbo da publicação (ver index.html):
+   JSON novo não fica preso no cache depois de uma atualização */
+function comVersao(caminho){
+  return window.vnVersao ? caminho + "?v=" + encodeURIComponent(window.vnVersao) : caminho;
+}
+
 export async function carregarCatalogo(){
   const [cat, pl, ap, pal, fer] = await Promise.all([
-    fetch("assets/dados/alvenaria-catalogo.json").then(function(r){
+    fetch(comVersao("assets/dados/alvenaria-catalogo.json")).then(function(r){
       if(!r.ok) throw new Error("catálogo (HTTP " + r.status + ")"); return r.json(); }),
-    fetch("assets/dados/alvenaria-plantas.json").then(function(r){
+    fetch(comVersao("assets/dados/alvenaria-plantas.json")).then(function(r){
       if(!r.ok) throw new Error("plantas (HTTP " + r.status + ")"); return r.json(); }),
     /* sem o arquivo de apartamentos o sistema funciona igual,
        só não oferece a separação */
-    fetch("assets/dados/alvenaria-apartamentos.json")
+    fetch(comVersao("assets/dados/alvenaria-apartamentos.json"))
       .then(function(r){ return r.ok ? r.json() : null; })
       .catch(function(){ return null; }),
     /* também opcional: sem ele a coluna de pallets some */
-    fetch("assets/dados/alvenaria-pallets.json")
+    fetch(comVersao("assets/dados/alvenaria-pallets.json"))
       .then(function(r){ return r.ok ? r.json() : null; })
       .catch(function(){ return null; }),
     /* sem ele, só os fins de semana saem da conta de dias */
-    fetch("assets/dados/alvenaria-feriados.json")
+    fetch(comVersao("assets/dados/alvenaria-feriados.json"))
       .then(function(r){ return r.ok ? r.json() : null; })
       .catch(function(){ return null; })
   ]);

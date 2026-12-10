@@ -1,0 +1,20 @@
+{
+  "v": "20261210-101234",
+  "modulos": [
+    "assets/js/alvenaria/consumo.js",
+    "assets/js/alvenaria/estoque.js",
+    "assets/js/alvenaria/exportar.js",
+    "assets/js/alvenaria/ficha.js",
+    "assets/js/alvenaria/kanban.js",
+    "assets/js/alvenaria/lote.js",
+    "assets/js/alvenaria/main.js",
+    "assets/js/alvenaria/modelo.js",
+    "assets/js/alvenaria/nuvem.js",
+    "assets/js/alvenaria/paineis.js",
+    "assets/js/alvenaria/perdas.js",
+    "assets/js/alvenaria/relatorio.js",
+    "assets/js/alvenaria/vistas.js",
+    "assets/js/ui.js",
+    "config.js"
+  ]
+}

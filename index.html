@@ -18,8 +18,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/estilo.css">
-<link rel="stylesheet" href="assets/css/alvenaria.css">
+<link rel="stylesheet" href="assets/css/estilo.css" data-versao>
+<link rel="stylesheet" href="assets/css/alvenaria.css" data-versao>
 </head>
 <body class="bloqueado">
 
@@ -160,23 +160,63 @@
 <div class="alv-cortina" id="alvCortina"></div>
 <aside class="alv-ficha" id="alvFicha" role="dialog" aria-modal="true" aria-label="Ficha da parede" hidden></aside>
 
-<script type="module" src="assets/js/alvenaria/main.js"></script>
 <script>
-/* Rede de segurança: se a pasta assets ou o config.js não forem
-   publicados junto, os módulos não carregam e a tela ficaria em
-   branco. Aqui o problema vira uma mensagem legível. */
-window.addEventListener("load", function(){
-  if(window.vnCarregado) return;
-  var a = document.getElementById("alvAviso");
-  document.body.classList.remove("bloqueado");
-  if(a){
-    a.classList.remove("oculto");
-    a.innerHTML = "<strong>Atenção.</strong> Os arquivos do sistema não carregaram. " +
-      "Confira se a pasta assets e o arquivo config.js foram publicados junto com o index.html, " +
-      "e se a página está sendo aberta por um endereço http (Live Server, GitHub Pages ou Netlify), " +
-      "e não com dois cliques no arquivo.";
+/* ------------------------------------------------------------
+   Carregador com versão (10/12/2026)
+
+   O GitHub Pages deixa cada arquivo 10 minutos no cache do
+   navegador. Depois de uma publicação, o navegador juntava o
+   index.html novo com módulos antigos e o que era novo não
+   aparecia sem Ctrl+Shift+R.
+
+   assets/versao.json (lido sempre sem cache) traz um carimbo de
+   versão e a lista de módulos. Um import map manda cada import
+   para "arquivo.js?v=carimbo": versão nova = endereço novo = o
+   navegador baixa de novo. O carimbo é gravado sozinho a cada
+   commit pelo gancho scripts/gancho-versao.sh.
+   ------------------------------------------------------------ */
+(function(){
+  var base = new URL(".", location.href);
+  function mostrarFalha(){
+    if(window.vnCarregado) return;
+    var a = document.getElementById("alvAviso");
+    document.body.classList.remove("bloqueado");
+    if(a){
+      a.classList.remove("oculto");
+      a.innerHTML = "<strong>Atenção.</strong> Os arquivos do sistema não carregaram. " +
+        "Confira se a pasta assets e o arquivo config.js foram publicados junto com o index.html, " +
+        "e se a página está sendo aberta por um endereço http (Live Server, GitHub Pages ou Netlify), " +
+        "e não com dois cliques no arquivo.";
+    }
   }
-});
+  function iniciar(info){
+    var v = (info && info.v) || String(Date.now());
+    window.vnVersao = v;
+    var mapa = { imports: {} };
+    ((info && info.modulos) || []).forEach(function(m){
+      var u = new URL(m, base).href;
+      mapa.imports[u] = u + "?v=" + encodeURIComponent(v);
+    });
+    var im = document.createElement("script");
+    im.type = "importmap";
+    im.textContent = JSON.stringify(mapa);
+    document.head.appendChild(im);
+    Array.prototype.forEach.call(document.querySelectorAll("link[data-versao]"), function(l){
+      l.href = l.getAttribute("href").split("?")[0] + "?v=" + encodeURIComponent(v);
+    });
+    var s = document.createElement("script");
+    s.type = "module";
+    s.src = "assets/js/alvenaria/main.js?v=" + encodeURIComponent(v);
+    s.onerror = mostrarFalha;
+    /* módulo carregou mas não chegou ao fim (erro de import) */
+    s.onload = function(){ setTimeout(mostrarFalha, 1500); };
+    document.body.appendChild(s);
+  }
+  fetch("assets/versao.json?t=" + Date.now(), { cache: "no-store" })
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .catch(function(){ return null; })
+    .then(iniciar);
+})();
 </script>
 </body>
 </html>
