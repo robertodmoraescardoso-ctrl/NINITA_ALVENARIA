@@ -676,8 +676,9 @@ Na planta, no modo de seleção os pinos não escolhidos esmaecem e o
 escolhido cresce, com anel amarelo, ✓ e o código; peça com o código
 impresso mais de uma vez na prancha (PR080 do tipo, shafts) acende
 todos os pinos, mas conta uma vez. O botão mostra quantas: *Sair da
-seleção (N)*. Antes, com um anel claro só, shaft com mais de um
-pino acende todos. **Marcar visíveis** (aparece no modo de seleção)
+seleção (N)*. (Antes o escolhido tinha só um anel claro, quase igual
+à borda branca de todo pino, e parecia que um toque marcava várias.)
+**Marcar visíveis** (aparece no modo de seleção)
 marca de uma vez tudo o que passa no filtro, na busca e nos
 apartamentos escolhidos. A seleção atravessa a troca entre planta e
 mosaico e zera ao trocar de pavimento — apontar em peça que não está
