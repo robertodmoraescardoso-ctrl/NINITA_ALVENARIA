@@ -1,5 +1,5 @@
 import { $ } from "../ui.js";
-import { apartamentosDe, aptosAtivos, est, hojeISO, datasPorPavimento, datasPorTorre, todasAsTorres, palletsDe, porPallet, producaoPorEquipe, producaoPorPavimento, quantitativoMaterial, somaPallets, temPallets } from "./modelo.js";
+import { ORDEM_SERVICOS, SERVICOS, apartamentosDe, aptosAtivos, est, hojeISO, datasPorPavimento, datasPorTorre, todasAsTorres, palletsDe, porPallet, producaoPorEquipe, producaoPorPavimento, quantitativoMaterial, somaPallets, temPallets } from "./modelo.js";
 
 /* ------------------------------------------------------------
    EXPORTAR — quantitativo de material em planilha Excel (.xlsx)
@@ -605,8 +605,8 @@ export async function exportarMaterial(escopo, botao){
 /* ------------------------------------------------------------
    EQUIPES — quantitativo e peças por equipe
 
-   Duas abas, no período escolhido na tela, com os dois serviços:
-   · Resumo por equipe: ML de marcação, m² de levante, peças, dias
+   Abas no período escolhido na tela, com os três serviços:
+   · Resumo por equipe: ML de faixa e de marcação, m² de levante, peças, dias
      e produção por dia. As quantidades são SOMASES da outra aba:
      corrigir lá corrige aqui.
    · Peças por equipe: uma linha por trecho (de quanto a quanto cada
@@ -623,9 +623,12 @@ export async function exportarEquipes(apontamentos, botao, idMsg){
     msg.classList.toggle("erro", !!erro);
   };
   const de = est.periodoDe, ate = est.periodoAte;
-  const pm = producaoPorEquipe(apontamentos || [], de, ate, "marcacao");
-  const pl = producaoPorEquipe(apontamentos || [], de, ate, "elevacao");
-  const trechos = pm.trechos.concat(pl.trechos);
+  const SV = ORDEM_SERVICOS, nS = SV.length;
+  const NOME = function(s){ return SERVICOS[s].nome; };
+  const UN = function(s){ return SERVICOS[s].unidade; };
+  const prod = {};
+  SV.forEach(function(s){ prod[s] = producaoPorEquipe(apontamentos || [], de, ate, s); });
+  const trechos = [].concat.apply([], SV.map(function(s){ return prod[s].trechos; }));
   if(!trechos.length){ diz("Nenhuma execução lançada neste período.", true); return; }
 
   if(botao) botao.disabled = true;
@@ -642,65 +645,79 @@ export async function exportarEquipes(apontamentos, botao, idMsg){
     const ordem = function(a, b){
       return (a === "sem equipe") - (b === "sem equipe") || a.localeCompare(b, "pt-BR");
     };
-    const nomes = Object.keys(Object.assign({}, pm.equipes, pl.equipes)).sort(ordem);
+    const nomes = Object.keys(Object.assign.apply(null, [{}].concat(SV.map(function(s){ return prod[s].equipes; })))).sort(ordem);
     const iPav = {};
     est.pavimentos.forEach(function(p, i){ iPav[p.c] = i; });
     trechos.sort(function(a, b){
       const wa = est.porId[a.id], wb2 = est.porId[b.id];
-      return ordem(a.nome, b.nome) || (a.servico === b.servico ? 0 : a.servico === "marcacao" ? -1 : 1) ||
+      return ordem(a.nome, b.nome) || SV.indexOf(a.servico) - SV.indexOf(b.servico) ||
              iPav[wa.pav] - iPav[wb2.pav] || wa.codigo.localeCompare(wb2.codigo) || a.de - b.de;
     });
 
-    /* ---- peças: cabeçalho na linha 6, dados da 7 em diante ---- */
-    const P0 = 7, P1 = P0 + trechos.length - 1;
+    /* ---- peças: cabeçalho na linha 6, dados da 7 em diante ----
+       uma coluna de quantidade por serviço, a partir da J (índice 9) */
+    const P0 = 7, P1 = P0 + trechos.length - 1, cQ = 9;
     const num = function(v, z){ return { t: "n", v: v, z: z }; };
     const L = topo("Peças por equipe");
     L.push(["Total do que está filtrado"]);
-    L.push(["Equipe", "Serviço", "Pavimento", "Parede", "Apartamento", "De", "Até", "% antes", "% depois",
-            "Marcação (ML)", "Levante (m²)"]);
+    L.push(["Equipe", "Serviço", "Pavimento", "Parede", "Apartamento", "De", "Até", "% antes", "% depois"]
+      .concat(SV.map(function(s){ return NOME(s) + " (" + UN(s) + ")"; })));
     trechos.forEach(function(t){
-      const w = est.porId[t.id], marc = t.servico === "marcacao";
+      const w = est.porId[t.id];
       const q = t.qtd === null ? "s/ quant." : num(m2(t.qtd), "#,##0.00");
-      L.push([t.nome, marc ? "Marcação" : "Levante", est.pavPorCodigo[w.pav].n, w.codigo, w.aptos.join(" / "),
+      L.push([t.nome, NOME(t.servico), est.pavPorCodigo[w.pav].n, w.codigo, w.aptos.join(" / "),
               num(serialData(t.inicio), "dd/mm/yyyy"), num(serialData(t.data), "dd/mm/yyyy"),
-              num(t.de / 100, "0%"), num(t.ate / 100, "0%"), marc ? q : null, marc ? null : q]);
+              num(t.de / 100, "0%"), num(t.ate / 100, "0%")]
+        .concat(SV.map(function(s){ return s === t.servico ? q : null; })));
     });
     const f = function(c, r, formula, z){ return { c: c, r: r, cell: { t: "n", f: formula, z: z } }; };
-    const pecas = folha(XLSX, L, [28, 12, 16, 10, 14, 12, 12, 10, 10, 16, 16], [
-      f(9, 5, "SUBTOTAL(109,J" + P0 + ":J" + P1 + ")", "#,##0.00"),
-      f(10, 5, "SUBTOTAL(109,K" + P0 + ":K" + P1 + ")", "#,##0.00")
-    ]);
-    pecas["!autofilter"] = { ref: "A6:K" + P1 };
+    const ultimaP = col(cQ + nS - 1);
+    const pecas = folha(XLSX, L, [28, 12, 16, 10, 14, 12, 12, 10, 10].concat(SV.map(function(){ return 16; })),
+      SV.map(function(s, k){
+        const c = col(cQ + k);
+        return f(cQ + k, 5, "SUBTOTAL(109," + c + P0 + ":" + c + P1 + ")", "#,##0.00");
+      }));
+    pecas["!autofilter"] = { ref: "A6:" + ultimaP + P1 };
 
-    /* ---- resumo: cabeçalho na linha 5, equipes da 6 em diante ---- */
+    /* ---- resumo: cabeçalho na linha 5, equipes da 6 em diante ----
+       por serviço: quantidade, paredes, dias, produção/dia */
     const faixa = function(c){ return abaRef("Peças por equipe") + "!$" + c + "$" + P0 + ":$" + c + "$" + P1; };
     const R = topo("Produção por equipe"), ex = [];
-    R.push(["Equipe", "Marcação (ML)", "Paredes marcadas", "Dias de marcação", "ML/dia",
-            "Levante (m²)", "Paredes levantadas", "Dias de levante", "m²/dia"]);
+    R.push(["Equipe"].concat([].concat.apply([], SV.map(function(s){
+      return [NOME(s) + " (" + UN(s) + ")", "Paredes · " + NOME(s).toLowerCase(), "Dias · " + NOME(s).toLowerCase(), UN(s) + "/dia"];
+    }))));
     const dados = function(g){ return g ? [Object.keys(g.pecas).length, Object.keys(g.dias).length] : [0, 0]; };
-    nomes.forEach(function(n, i){
-      const r = 6 + i, a = dados(pm.equipes[n]), b = dados(pl.equipes[n]);
-      R.push([n, null, a[0], a[1], null, null, b[0], b[1], null]);
-      ex.push(f(1, r, "SUMIFS(" + faixa("J") + "," + faixa("A") + ",A" + r + ")", "#,##0.00"),
-              f(5, r, "SUMIFS(" + faixa("K") + "," + faixa("A") + ",A" + r + ")", "#,##0.00"),
-              f(4, r, "IF(D" + r + "=0,0,B" + r + "/D" + r + ")", "#,##0.0"),
-              f(8, r, "IF(H" + r + "=0,0,F" + r + "/H" + r + ")", "#,##0.0"));
-    });
-    const u = 5 + nomes.length, T = u + 1;
     const unicas = function(p){
       const s = {};
       p.trechos.forEach(function(t){ s[t.id] = true; });
       return Object.keys(s).length;
     };
-    R.push(["Total", null, unicas(pm), pm.diasTotais, null, null, unicas(pl), pl.diasTotais, null]);
-    ex.push(f(1, T, "SUM(B6:B" + u + ")", "#,##0.00"), f(5, T, "SUM(F6:F" + u + ")", "#,##0.00"),
-            f(4, T, "IF(D" + T + "=0,0,B" + T + "/D" + T + ")", "#,##0.0"),
-            f(8, T, "IF(H" + T + "=0,0,F" + T + "/H" + T + ")", "#,##0.0"));
+    const colR = function(k, i){ return 1 + k * 4 + i; };
+    nomes.forEach(function(n, i){
+      const r = 6 + i, linha = [n];
+      SV.forEach(function(s, k){
+        const a = dados(prod[s].equipes[n]);
+        linha.push(null, a[0], a[1], null);
+        const cq = col(colR(k, 0)), cd = col(colR(k, 2));
+        ex.push(f(colR(k, 0), r, "SUMIFS(" + faixa(col(cQ + k)) + "," + faixa("A") + ",A" + r + ")", "#,##0.00"),
+                f(colR(k, 3), r, "IF(" + cd + r + "=0,0," + cq + r + "/" + cd + r + ")", "#,##0.0"));
+      });
+      R.push(linha);
+    });
+    const u = 5 + nomes.length, T = u + 1;
+    const tot = ["Total"];
+    SV.forEach(function(s, k){
+      tot.push(null, unicas(prod[s]), prod[s].diasTotais, null);
+      const cq = col(colR(k, 0)), cd = col(colR(k, 2));
+      ex.push(f(colR(k, 0), T, "SUM(" + cq + "6:" + cq + u + ")", "#,##0.00"),
+              f(colR(k, 3), T, "IF(" + cd + T + "=0,0," + cq + T + "/" + cd + T + ")", "#,##0.0"));
+    });
+    R.push(tot);
     R.push([]);
     R.push(["Entra o avanço de cada lançamento sobre o anterior da mesma parede, creditado a quem executou aquele trecho. " +
             "Paredes e dias do Total não repetem a mesma parede nem o mesmo dia de duas equipes, por isso podem ser menores que a soma das linhas."]);
-    const resumo = folha(XLSX, R, [28, 16, 14, 14, 12, 16, 14, 14, 12], ex);
-    resumo["!merges"] = [{ s: { r: T + 1, c: 0 }, e: { r: T + 1, c: 8 } }];
+    const resumo = folha(XLSX, R, [28].concat([].concat.apply([], SV.map(function(){ return [16, 14, 14, 12]; }))), ex);
+    resumo["!merges"] = [{ s: { r: T + 1, c: 0 }, e: { r: T + 1, c: 4 * nS } }];
     resumo["!rows"] = [];
     resumo["!rows"][4] = { hpt: 34 };
     resumo["!rows"][T + 1] = { hpt: 48 };
@@ -708,41 +725,48 @@ export async function exportarEquipes(apontamentos, botao, idMsg){
     /* ---- por pavimento: cada profissional, total do pavimento ---- */
     const porPav = producaoPorPavimento(apontamentos || [], de, ate);
     const V = topo("Produção por pavimento e profissional"), exV = [];
-    V.push(["Pavimento", "Profissional", "Marcação (ML)", "Paredes marcadas", "Dias de marcação",
-            "Levante (m²)", "Paredes levantadas", "Dias de levante"]);
+    V.push(["Pavimento", "Profissional"].concat([].concat.apply([], SV.map(function(s){
+      return [NOME(s) + " (" + UN(s) + ")", "Paredes · " + NOME(s).toLowerCase(), "Dias · " + NOME(s).toLowerCase()];
+    }))));
+    const colV = function(k, i){ return 2 + k * 3 + i; };
     let rv = 6;
     est.pavimentos.slice().reverse().forEach(function(p){
       const P = porPav[p.c];
       if(!P) return;
       const primeira = rv;
       Object.keys(P.equipes).sort(ordem).forEach(function(k){
-        const g = P.equipes[k];
-        V.push([p.n, k, null, Object.keys(g.marcacao.pecas).length, Object.keys(g.marcacao.dias).length,
-                null, Object.keys(g.elevacao.pecas).length, Object.keys(g.elevacao.dias).length]);
+        const g = P.equipes[k], linha = [p.n, k];
         const cond = "," + faixa("A") + ",B" + rv + "," + faixa("C") + ",A" + rv + ")";
-        exV.push(f(2, rv, "SUMIFS(" + faixa("J") + cond, "#,##0.00"), f(5, rv, "SUMIFS(" + faixa("K") + cond, "#,##0.00"));
+        SV.forEach(function(s, j){
+          linha.push(null, Object.keys(g[s].pecas).length, Object.keys(g[s].dias).length);
+          exV.push(f(colV(j, 0), rv, "SUMIFS(" + faixa(col(cQ + j)) + cond, "#,##0.00"));
+        });
+        V.push(linha);
         rv++;
       });
-      const t = P.total;
-      V.push(["Total " + p.n, "", null, Object.keys(t.marcacao.pecas).length, Object.keys(t.marcacao.dias).length,
-              null, Object.keys(t.elevacao.pecas).length, Object.keys(t.elevacao.dias).length]);
-      exV.push(f(2, rv, "SUM(C" + primeira + ":C" + (rv - 1) + ")", "#,##0.00"),
-               f(5, rv, "SUM(F" + primeira + ":F" + (rv - 1) + ")", "#,##0.00"));
+      const t = P.total, linha = ["Total " + p.n, ""];
+      SV.forEach(function(s, j){
+        linha.push(null, Object.keys(t[s].pecas).length, Object.keys(t[s].dias).length);
+        const c = col(colV(j, 0));
+        exV.push(f(colV(j, 0), rv, "SUM(" + c + primeira + ":" + c + (rv - 1) + ")", "#,##0.00"));
+      });
+      V.push(linha);
       rv++;
     });
-    const abaPav = folha(XLSX, V, [16, 28, 16, 14, 14, 16, 14, 14], exV);
+    const abaPav = folha(XLSX, V, [16, 28].concat([].concat.apply([], SV.map(function(){ return [16, 14, 14]; }))), exV);
     abaPav["!rows"] = []; abaPav["!rows"][4] = { hpt: 34 };
 
     /* ---- datas por pavimento: sempre da obra inteira ---- */
     const datas = datasPorPavimento(apontamentos || []);
     const D = cabecalho("Início e término por pavimento");
     D[2].push("Situação em", dataBR(hojeISO()));
-    D.push(["Pavimento", "Marcação: início", "Marcação: último lançamento", "Marcação: término", "Marcação: dias úteis",
-            "Levante: início", "Levante: último lançamento", "Levante: término", "Levante: dias úteis"]);
+    D.push(["Pavimento"].concat([].concat.apply([], SV.map(function(s){
+      return ["início", "último lançamento", "término", "dias úteis"].map(function(c){ return NOME(s) + ": " + c; });
+    }))));
     const dt = function(iso){ return iso ? num(serialData(iso), "dd/mm/yyyy") : null; };
     est.pavimentos.slice().reverse().forEach(function(p){
       const l = [p.n];
-      ["marcacao", "elevacao"].forEach(function(s){
+      SV.forEach(function(s){
         const d = datas[p.c] && datas[p.c][s];
         if(!d || !d.inicio){ l.push("não iniciado", null, null, null); return; }
         l.push(dt(d.inicio), dt(d.ultimoLanc || d.ultimo), d.termino ? dt(d.termino) : "em andamento", num(d.dias, "0"));
@@ -752,8 +776,8 @@ export async function exportarEquipes(apontamentos, botao, idMsg){
     D.push([]);
     D.push(["Início = 1º apontamento do serviço no pavimento. Término = último apontamento, quando o pavimento chega a 100%. " +
             "Dias de trabalho (segunda a sexta, sem feriados nacionais, de Pernambuco e de Recife) do início ao término; em andamento, até a data de emissão."]);
-    const abaDatas = folha(XLSX, D, [18, 14, 16, 16, 12, 14, 16, 16, 12]);
-    abaDatas["!merges"] = [{ s: { r: D.length - 1, c: 0 }, e: { r: D.length - 1, c: 8 } }];
+    const abaDatas = folha(XLSX, D, [18].concat([].concat.apply([], SV.map(function(){ return [14, 16, 16, 12]; }))));
+    abaDatas["!merges"] = [{ s: { r: D.length - 1, c: 0 }, e: { r: D.length - 1, c: 4 * nS } }];
     abaDatas["!rows"] = []; abaDatas["!rows"][4] = { hpt: 34 }; abaDatas["!rows"][D.length - 1] = { hpt: 34 };
 
     /* ---- datas por torre, e cada pavimento da torre ---- */
@@ -761,11 +785,12 @@ export async function exportarEquipes(apontamentos, botao, idMsg){
     const Tt = cabecalho("Início e término por torre");
     Tt[2].push("Situação em", dataBR(hojeISO()));
     const colsT = ["%", "início", "último lançamento", "término", "dias úteis"];
-    Tt.push(["Torre / pavimento"].concat(colsT.map(function(c){ return "Marcação: " + c; }),
-                                         colsT.map(function(c){ return "Levante: " + c; })));
+    Tt.push(["Torre / pavimento"].concat([].concat.apply([], SV.map(function(s){
+      return colsT.map(function(c){ return NOME(s) + ": " + c; });
+    }))));
     const linhaT = function(rot, g){
       const l = [rot];
-      ["marcacao", "elevacao"].forEach(function(s){
+      SV.forEach(function(s){
         const d = g && g[s];
         if(!d || !d.inicio){ l.push(null, "não iniciado", null, null, null); return; }
         l.push(num(d.pct / 100, "0.0%"), dt(d.inicio), dt(d.ultimoLanc || d.ultimo),
@@ -785,14 +810,15 @@ export async function exportarEquipes(apontamentos, botao, idMsg){
     Tt.push([]);
     Tt.push(["Torre = letra do apartamento (01A e 02A são a Torre A). Paredes de divisa ficam na torre do apartamento a que " +
              "pertencem. % = avanço acumulado. Dias úteis: segunda a sexta, sem feriados; em andamento, até a data de emissão."]);
-    const abaTorre = folha(XLSX, Tt, [22, 10, 12, 16, 14, 10, 10, 12, 16, 14, 10]);
+    const ultT = 5 * nS;
+    const abaTorre = folha(XLSX, Tt, [22].concat([].concat.apply([], SV.map(function(){ return [10, 12, 16, 14, 10]; }))));
     negrito.forEach(function(r){
-      for(let c = 0; c <= 10; c++){
+      for(let c = 0; c <= ultT; c++){
         const x = abaTorre[ref(c, r + 1)];
         if(x) x.s = mescla(x.s || {}, EST.total);
       }
     });
-    abaTorre["!merges"] = [{ s: { r: Tt.length - 1, c: 0 }, e: { r: Tt.length - 1, c: 10 } }];
+    abaTorre["!merges"] = [{ s: { r: Tt.length - 1, c: 0 }, e: { r: Tt.length - 1, c: ultT } }];
     abaTorre["!rows"] = []; abaTorre["!rows"][4] = { hpt: 34 }; abaTorre["!rows"][Tt.length - 1] = { hpt: 34 };
 
     XLSX.utils.book_append_sheet(wb, resumo, "Resumo por equipe");

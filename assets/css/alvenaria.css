@@ -309,6 +309,7 @@
 .alv-selo.andamento{background:var(--st-andamento)}
 .alv-selo.atraso{background:var(--st-atraso);color:#fff}
 .alv-selo.semquant{background:var(--st-semquant)}
+.alv-selo.faixa{background:#c9b8e8;color:#2a1f40}
 
 .alv-titulo{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--texto-2);margin:20px 0 8px}
 .alv-tabela-rolante{overflow-x:auto;border:1px solid var(--linha);border-radius:var(--r);background:var(--fundo-2)}
@@ -400,7 +401,7 @@
    passo claro no papel. Texto sempre nas tintas de texto.
    ============================================================ */
 .alv-rel{
-  --s-marcacao:#3987e5; --s-elevacao:#d95926; --s-total:#199e70;
+  --s-marcacao:#3987e5; --s-elevacao:#d95926; --s-total:#199e70; --s-faixa:#199e70;
   --rel-trilho:var(--fundo-3); --rel-borda:var(--borda); --rel-tinta:var(--texto);
   --rel-tinta-2:var(--texto-2); --rel-tinta-3:var(--texto-3); --rel-grade:var(--linha);
   --rel-cartao:var(--fundo-2);
@@ -408,6 +409,7 @@
 .alv-rel--marcacao{--s:var(--s-marcacao)}
 .alv-rel--elevacao{--s:var(--s-elevacao)}
 .alv-rel--total{--s:var(--s-total)}
+.alv-rel--faixa{--s:var(--s-faixa)}
 
 .alv-rel__topo{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin:4px 0 14px}
 .alv-rel__topo > div{flex:1 1 260px;min-width:0}
@@ -469,7 +471,7 @@
   main{padding:0 !important;margin:0 !important;max-width:none !important}
   .alv-rel__imprimir{display:none !important}
   .alv-rel{
-    --s-marcacao:#2a78d6; --s-elevacao:#eb6834; --s-total:#1baf7a;
+    --s-marcacao:#2a78d6; --s-elevacao:#eb6834; --s-total:#1baf7a; --s-faixa:#1baf7a;
     --rel-trilho:#f1f2f4; --rel-borda:#c9ced6; --rel-tinta:#111; --rel-tinta-2:#3d4350;
     --rel-tinta-3:#5d6472; --rel-grade:#e3e6ea; --rel-cartao:#fff;
     -webkit-print-color-adjust:exact; print-color-adjust:exact;
@@ -486,7 +488,7 @@
 .alv-rel__botoes{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .alv-rel__botoes .alv-msg{margin:0;flex:1 1 100%;text-align:right}
 .alv-rel__andar-f em small{font-weight:500;color:var(--rel-tinta-2);font-size:10.5px}
-.alv-rel__cartoes--2{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:10px}
+.alv-rel__cartoes--2{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:10px}
 .alv-rel__cartao-v small{font-size:14px;color:var(--rel-tinta-2);font-weight:500}
 .alv-rel__datas th[colspan],.alv-rel__tab th[colspan]{text-align:center;border-bottom:1px solid var(--linha)}
 .alv-rel__andamento{color:var(--st-andamento);font-weight:600}
@@ -498,7 +500,7 @@
   .alv-rel__periodo,.alv-rel__botoes{display:none !important}
   .alv-rel__novapag{break-before:page}
   .alv-rel__pav{break-inside:avoid}
-  .alv-rel__cartoes--2{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+  .alv-rel__cartoes--2{grid-template-columns:repeat(3,minmax(0,1fr)) !important}
   .alv-rel__andamento{color:#9a6a00 !important}
   .alv-rel__tab tfoot td{background:#eaf0f5 !important}
 }

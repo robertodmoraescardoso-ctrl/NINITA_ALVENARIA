@@ -1,7 +1,7 @@
 import { $, esc } from "../ui.js";
 import { lerApontamentos } from "./nuvem.js";
 import { htmlConsumoPredio } from "./consumo.js";
-import { SERVICOS, apartamentosDe, aptosAtivos, composicao, dataCurta, est, executado, hojeISO, linearDe, m2Executado, meuNome, nf, ni, nomeServico, percentual, pessoasDaEquipe, palletsDe, paredesDosAptos, paredesEmFoco, previsto, producaoPorEquipe, quantitativoMaterial, ROTULO, servicoAtual, somaPallets, status, temPallets, temArea, temPrevisto, unidade, visiveis } from "./modelo.js";
+import { SERVICOS, apartamentosDe, aptosAtivos, composicao, dataCurta, est, executado, hojeISO, linearDe, m2Executado, meuNome, nf, ni, nomeServico, percentual, pessoasDaEquipe, palletsDe, paredesDosAptos, paredesEmFoco, previsto, producaoPorEquipe, quantitativoMaterial, ROTULO, servicoAtual, somaPallets, status, temAviso, temPallets, temArea, temPrevisto, unidade, visiveis } from "./modelo.js";
 
 /* ------------------------------------------------------------
    PAINÉIS — indicadores, filtros, prazos, equipes e material
@@ -76,7 +76,7 @@ export function desenharFiltros(){
   const lista = paredesEmFoco();
   const conta = {};
   lista.forEach(function(w){ const s = status(w); conta[s] = (conta[s] || 0) + 1; });
-  const comAviso = lista.filter(function(w){ return !!w.avisos; }).length;
+  const comAviso = lista.filter(temAviso).length;
   const minhas = lista.filter(function(w){
     const p = est.plano[w.id];
     return !!(p && p.responsavel && meuNome() && p.responsavel.toLowerCase() === meuNome().toLowerCase());
@@ -334,7 +334,7 @@ export function desenharProducao(){
     '<h2 class="alv-titulo">Produção por equipe · ' + nomeServico() + " (" + un + ")</h2>" + controles + tabela +
     '<div class="alv-exportar">' +
       '<button type="button" class="btn btn--p" id="alvExpEquipes">Exportar por equipe (.xlsx)</button>' +
-      '<span class="alv-msg" id="alvExpEqMsg" role="status">Marcação e levante, com a lista de peças, no período acima.</span>' +
+      '<span class="alv-msg" id="alvExpEqMsg" role="status">Faixa, marcação e levante, com a lista de peças, no período acima.</span>' +
     "</div>" +
     '<div class="alv-msg">Cada lançamento guarda o percentual <i>acumulado</i> da parede. ' +
       "O que entra aqui é o <b>avanço</b> sobre o lançamento anterior da mesma peça, creditado a " +
@@ -425,9 +425,10 @@ function avisoDivisas(q){
 
 function resumoServico(q, nome){
   const levante = servicoAtual() === "elevacao";
-  const r = levante ? q.area : q.linear;
+  const sv = servicoAtual(), faixa = sv === "faixa";
+  const r = levante ? q.area : faixa ? q.faixa : q.linear;
   const un = levante ? " m²" : " ML";
-  const titulo = '<h2 class="alv-titulo">' + (levante ? "Levante" : "Marcação") + " · " + nome + "</h2>";
+  const titulo = '<h2 class="alv-titulo">' + nomeServico(sv) + " · " + nome + "</h2>";
   if(!(r.total > 0)){
     return titulo + '<div class="vazio">' + (levante
       ? "Nenhuma peça desta seleção tem área de projeto: sem elevação publicada no ConstruCode, não há m² para medir."
@@ -437,9 +438,9 @@ function resumoServico(q, nome){
     '<div class="indicadores" style="margin-bottom:8px">' +
       ind(nf(r.total, levante ? 2 : 1) + un, levante ? "Área prevista" : "Metro linear previsto",
           levante ? "soma das paredes com quantitativo" : "soma das paredes levantadas") +
-      ind(nf(r.total - r.falta, levante ? 2 : 1) + un, levante ? "Levante executado" : "Marcação executada",
+      ind(nf(r.total - r.falta, levante ? 2 : 1) + un, SERVICOS[sv].rotuloExec,
           nf(r.total > 0 ? (r.total - r.falta) / r.total * 100 : 0, 1) + "% do previsto") +
-      ind(nf(r.falta, levante ? 2 : 1) + un, levante ? "Falta levantar" : "Falta marcar", "desconta o que já foi apontado") +
+      ind(nf(r.falta, levante ? 2 : 1) + un, levante ? "Falta levantar" : faixa ? "Falta faixa" : "Falta marcar", "desconta o que já foi apontado") +
     "</div>" +
     (r.sem
       ? '<div class="alv-msg">' + r.sem + " peça(s) sem " +

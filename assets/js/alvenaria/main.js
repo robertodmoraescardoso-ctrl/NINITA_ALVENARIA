@@ -626,7 +626,7 @@ function salvarConfiguracao(){
     const v = cfgLocal("vista", "");
     if(v === "planta" || v === "mosaico") est.vista = v;
     const sv = cfgLocal("servico", "");
-    if(sv === "elevacao" || sv === "marcacao") est.servico = sv;
+    if(sv === "elevacao" || sv === "marcacao" || sv === "faixa") est.servico = sv;
     est.inverter = cfgLocal("inverter", "1") !== "0";
     const p = cfgLocal("pav", "");
 

@@ -1,5 +1,5 @@
 import { $, esc } from "../ui.js";
-import { aptosAtivos, est, ROTULO, chavePlanta, executado, nf, nomeServico, percentual, previsto, status, temPrevisto, unidade, visiveis } from "./modelo.js";
+import { aptosAtivos, est, temAviso, ROTULO, chavePlanta, executado, nf, nomeServico, percentual, previsto, status, temPrevisto, unidade, visiveis } from "./modelo.js";
 
 /* ------------------------------------------------------------
    VISTAS — a planta de 1ª fiada e o mosaico
@@ -175,7 +175,7 @@ function colunas(w){
   if(!temPrevisto(w)) return 2;
   /* o peso visual segue o serviço: m² no levante, metro na marcação.
      As faixas do metro são menores porque o número é menor. */
-  const a = est.servico === "marcacao" ? previsto(w) * 2.2 : previsto(w);
+  const a = est.servico !== "elevacao" ? previsto(w) * 2.2 : previsto(w);
   return a < 1 ? 1 : a < 3 ? 2 : a < 7 ? 3 : a < 14 ? 4 : 5;
 }
 
@@ -183,7 +183,7 @@ function peca(w){
   const p = percentual(w), s = status(w), pl = est.plano[w.id];
   const escolhida = est.selecionando && !!est.selecao[w.id];
   const marcas = [];
-  if(w.avisos) marcas.push('<span class="alv-bloco__alerta" aria-hidden="true">!</span>');
+  if(temAviso(w)) marcas.push('<span class="alv-bloco__alerta" aria-hidden="true">!</span>');
   if(pl && pl.responsavel){
     const iniciais = pl.responsavel.trim().split(/\s+/).map(function(x){ return x[0]; }).join("").slice(0,2).toUpperCase();
     marcas.push("<b>" + esc(iniciais) + "</b>");

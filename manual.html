@@ -151,7 +151,8 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--borda);color:
   <p>De cima para baixo:</p>
   <ul>
     <li><b>Abas</b>: <span class="rotulo">Mapa</span>, <span class="rotulo">Prazos</span>, <span class="rotulo">Equipes</span>, <span class="rotulo">Material</span>, <span class="rotulo">Estoque</span>, e o link <b>Manual</b>.</li>
-    <li><b>Serviço</b>: <span class="rotulo">Marcação</span> (1ª fiada, medida em metro linear) ou <span class="rotulo">Levante</span> (a parede, medida em m²). Tudo na tela passa a falar do serviço escolhido.</li>
+    <li><b>Serviço</b>: <span class="rotulo">Faixa</span> (antes da marcação, medida em metro linear), <span class="rotulo">Marcação</span> (1ª fiada, metro linear) ou <span class="rotulo">Levante</span> (a parede, m²). Tudo na tela passa a falar do serviço escolhido.</li>
+    <li><b>Sequência</b>: faixa → marcação → levante. Lançar a marcação numa parede sem faixa, ou o levante sem marcação, é permitido, mas a parede ganha um aviso ("Marcação lançada sem faixa", "Levante lançado sem marcação") e entra no filtro <b>Com aviso</b> até o serviço anterior ser lançado.</li>
     <li><b>Pavimentos</b>: semienterrado, térreo, 1º ao 6º tipo, academia e cobertura. Cada botão mostra quantas paredes e o % executado.</li>
     <li><b>Indicadores</b>: % executado, paredes concluídas, fora do prazo e sem responsável.</li>
   </ul>
@@ -162,13 +163,13 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--borda);color:
     <li><b>Situação</b>: Todas, Não iniciadas, Em execução, Concluídas, Fora do prazo, Com aviso, Minhas.</li>
     <li><b>Busca</b>: digite o código, como <span class="rotulo">PR045</span>, e a planta vai até a parede.</li>
   </ul>
-  <div class="quadro"><p>Paredes <b>PR</b> e shafts <b>SH</b> estão no sistema, com marcação e levante. O shaft fica no apartamento da parede PR mais próxima na planta. O projeto não traz metro linear de shaft: na marcação ele é lançado só em %, sem somar metros. Os da Cobertura e do Semienterrado ainda estão sem m², como as PR desses andares.</p></div>
+  <div class="quadro"><p>Paredes <b>PR</b> e shafts <b>SH</b> estão no sistema, com faixa, marcação e levante. O shaft fica no apartamento da parede PR mais próxima na planta. O projeto não traz metro linear de shaft: na faixa e na marcação ele é lançado só em %, sem somar metros. Os da Cobertura e do Semienterrado ainda estão sem m², como as PR desses andares.</p></div>
 </section>
 
 <section id="apontar">
   <h2>4. Apontar execução</h2>
   <ol class="passos">
-    <li>Escolha o serviço no alto (<b>Levante</b> ou <b>Marcação</b>) e o pavimento.</li>
+    <li>Escolha o serviço no alto (<b>Faixa</b>, <b>Marcação</b> ou <b>Levante</b>) e o pavimento.</li>
     <li>Toque na parede, na planta ou no mosaico. Abre a ficha da parede.</li>
     <li>Em <b>Apontar execução</b>, marque o <b>% executado</b> (0, 25, 50, 75, 100 ou digite outro valor).</li>
     <li>Preencha o período <b>deste lançamento</b> (de / até). Uma parede levantada de segunda a quarta é um intervalo de três dias, não um dia só. Só contam dias de trabalho, de segunda a sexta e sem feriados: de sexta a segunda são 2 dias. O <b>início da parede</b> fica fixo na data do 1º apontamento e aparece no alto do formulário e no histórico — lançamentos seguintes não o alteram.</li>
@@ -199,9 +200,9 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--borda);color:
 <section id="equipes">
   <h2>7. Equipes e produtividade</h2>
   <p>Cadastre cada equipe em <span class="rotulo">Equipes</span>: em <b>Profissional(is)</b>, os pedreiros separados por ponto e vírgula (<span class="rotulo">Matias; Severino</span>); em <b>Servente(s)</b>, os serventes, da mesma forma.</p>
-  <p>A tabela de produção mostra, por equipe e no período escolhido (7 ou 30 dias), quanto foi feito, os <b>dias em obra</b> e o m²/dia (RUP aproximada). Os dias vêm dos intervalos apontados: por isso o intervalo correto importa. O título da tabela diz o serviço e a unidade: <b>Marcação (ML)</b>, metro linear, ou <b>Levante (m²)</b>. Para trocar, use o seletor <b>Serviço</b> no alto da tela.</p>
-  <p><b>Exportar por equipe (.xlsx)</b>, abaixo da tabela, gera a planilha do período escolhido com duas abas: <b>Resumo por equipe</b> (ML de marcação, m² de levante, paredes, dias e produção por dia) e <b>Peças por equipe</b> (cada parede, com pavimento, apartamento, datas, % e quantidade). Na aba de peças, filtre por equipe ou serviço: a linha de total soma só o que está à vista.</p>
-  <p><b>Quem marca:</b> na marcação aparecem as mesmas equipes do levante: todas as ativas da aba Equipes, mais "Outra (digitar)". Para tirar uma equipe da lista, desative-a na aba Equipes. <b>Equipe errada num lançamento?</b> Abra a parede no serviço certo, escolha a equipe correta, mantenha o mesmo % e registre: o crédito passa para ela, na data em que o trabalho foi feito.</p>
+  <p>A tabela de produção mostra, por equipe e no período escolhido (7 ou 30 dias), quanto foi feito, os <b>dias em obra</b> e o m²/dia (RUP aproximada). Os dias vêm dos intervalos apontados: por isso o intervalo correto importa. O título da tabela diz o serviço e a unidade: <b>Faixa (ML)</b> e <b>Marcação (ML)</b>, metro linear, ou <b>Levante (m²)</b>. Para trocar, use o seletor <b>Serviço</b> no alto da tela.</p>
+  <p><b>Exportar por equipe (.xlsx)</b>, abaixo da tabela, gera a planilha do período escolhido com as abas <b>Resumo por equipe</b> (ML de faixa e de marcação, m² de levante, paredes, dias e produção por dia) e <b>Peças por equipe</b> (cada parede, com pavimento, apartamento, datas, % e quantidade). Na aba de peças, filtre por equipe ou serviço: a linha de total soma só o que está à vista.</p>
+  <p><b>Quem executa:</b> na faixa e na marcação aparecem as mesmas equipes do levante: todas as ativas da aba Equipes, mais "Outra (digitar)". Para tirar uma equipe da lista, desative-a na aba Equipes. <b>Equipe errada num lançamento?</b> Abra a parede no serviço certo, escolha a equipe correta, mantenha o mesmo % e registre: o crédito passa para ela, na data em que o trabalho foi feito.</p>
   <div class="quadro alerta"><p>O nome da equipe é o texto que liga o apontamento à equipe. Se mudar a composição de uma equipe, os lançamentos antigos continuam com o nome antigo.</p></div>
 </section>
 
@@ -211,7 +212,7 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--borda);color:
   <ul>
     <li><b>Previsto</b>, <b>estimado assentado</b> (previsto × % apontado) e <b>saldo</b> de cada bloco.</li>
     <li><b>Pallets</b> do saldo: blocos ÷ blocos por pallet, sempre arredondado para cima, bloco a bloco.</li>
-    <li>O resumo do alto segue o serviço: m² no Levante, metro linear na Marcação.</li>
+    <li>O resumo do alto segue o serviço: m² no Levante, metro linear na Faixa e na Marcação.</li>
   </ul>
   <p><b>Prédio inteiro</b>, no alto da aba, troca o pavimento pelo consumo da obra toda até hoje, bloco a bloco:</p>
   <ul>
@@ -287,17 +288,17 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--borda);color:
   <h2>Relatório: executado × total</h2>
   <p>A aba <span class="rotulo">Relatório</span> mostra a obra inteira, sem depender do pavimento ou do serviço escolhido nas outras abas:</p>
   <ul>
-    <li><b>Obra</b>: % de marcação (m), de levante (m²) e o total (média dos dois).</li>
-    <li><b>Esquema do prédio</b>: três prédios lado a lado (Marcação, Levante, Total), cobertura em cima e semienterrado embaixo; cada andar fica preenchido até o % executado.</li>
+    <li><b>Obra</b>: % de faixa (m), de marcação (m) e de levante (m²), cada um separado, sem total combinado.</li>
+    <li><b>Esquema do prédio</b>: três prédios lado a lado (Faixa, Marcação, Levante), cobertura em cima e semienterrado embaixo; cada andar fica preenchido até o % executado.</li>
     <li><b>Gráfico de colunas</b> com o % de cada pavimento nos três, e a <b>tabela</b> com os números (executado / previsto).</li>
   </ul>
   <p>Mais abaixo, no mesmo relatório:</p>
   <ul>
-    <li><b>Início e término por pavimento</b>: quando começou a marcação e o levante de cada andar (1º apontamento), a data do último lançamento, quando terminou (ao chegar a 100%) e quantos dias úteis levou (segunda a sexta, sem feriados nacionais, de Pernambuco e de Recife). Enquanto não termina, aparece <i>em andamento</i> e os dias contam até hoje. As mesmas datas aparecem no esquema do prédio, ao lado do %.</li>
+    <li><b>Início e término por pavimento</b>: quando começou a faixa, a marcação e o levante de cada andar (1º apontamento), a data do último lançamento, quando terminou (ao chegar a 100%) e quantos dias úteis levou (segunda a sexta, sem feriados nacionais, de Pernambuco e de Recife). Enquanto não termina, aparece <i>em andamento</i> e os dias contam até hoje. As mesmas datas aparecem no esquema do prédio, ao lado do %.</li>
     <li><b>Produção no período</b>: escolha <b>De</b> e <b>Até</b> (ou 7, 30, 90 dias, Tudo). Mostra ML e m² do período, paredes, dias e produção por dia, por profissional. O período vale só para essa parte; o % e o esquema continuam mostrando o acumulado da obra.</li>
     <li><b>Por pavimento e profissional</b>: um quadro por andar com o que cada profissional fez no período, e o total do andar.</li>
   </ul>
-  <p><b>Por torre</b>: Torre A, B e C (a letra do apartamento: 01A e 02A são a Torre A), com o % acumulado, o início, o último lançamento, o término e os dias úteis de marcação e levante. Logo abaixo de cada torre vêm os pavimentos dela, com as mesmas datas. Torre que ainda não começou aparece como <i>não iniciada</i>.</p>
+  <p><b>Por torre</b>: Torre A, B e C (a letra do apartamento: 01A e 02A são a Torre A), com o % acumulado, o início, o último lançamento, o término e os dias úteis de faixa, marcação e levante. Logo abaixo de cada torre vêm os pavimentos dela, com as mesmas datas. Torre que ainda não começou aparece como <i>não iniciada</i>.</p>
   <p><b>Exportar planilha (.xlsx)</b> sai com as abas Resumo por equipe, Datas por torre, Por pavimento, Datas por pavimento e Peças por equipe.</p>
   <p>O botão <b>Imprimir / salvar PDF</b> gera uma folha A4 clara, com a data e a hora de emissão. No celular, escolha “Salvar como PDF” na tela de impressão.</p>
   <div class="quadro"><p>O asterisco (*) marca pavimento sem quantitativo naquele serviço (semienterrado, academia, levante da cobertura): o % vem da média das paredes e não entra no total em m/m² da obra. Os números são os do último apontamento de cada parede.</p></div>

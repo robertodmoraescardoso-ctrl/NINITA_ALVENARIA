@@ -37,7 +37,7 @@ export const est = {
      apontar em peça que não está na tela é pedido de engano. */
   selecionando: false, selecao: {}, loteAberto: false,
   periodoDe: "", periodoAte: "",
-  servico: "elevacao",   /* elevacao (levante, m²) ou marcacao (1ª fiada, m) */
+  servico: "elevacao",   /* faixa (m), marcacao (1ª fiada, m) ou elevacao (levante, m²) */
   conectado: false, podeGravar: false, aviso: ""
 };
 
@@ -54,17 +54,26 @@ export const ROTULO = {
 };
 
 /* ------------------------------------------------------------
-   Os dois serviços da alvenaria
+   Os três serviços da alvenaria
 
    Medem-se em unidades diferentes, e é isso que separa tudo o
    que vem abaixo: elevação sai do quantitativo de blocos das
    elevações da Tecomat, marcação sai do comprimento levantado na
-   planilha de cotação.
+   planilha de cotação. A faixa vem antes da marcação e se mede
+   igual a ela, pelo comprimento da parede.
    ------------------------------------------------------------ */
 export const SERVICOS = {
-  elevacao: { nome: "Levante",  unidade: "m²", campo: "area",   rotuloExec: "Levante executado" },
-  marcacao: { nome: "Marcação", unidade: "ML", campo: "linear", rotuloExec: "Marcação executada" }
+  faixa:    { nome: "Faixa",    unidade: "ML", campo: "linear", rotuloExec: "Faixa executada" },
+  marcacao: { nome: "Marcação", unidade: "ML", campo: "linear", rotuloExec: "Marcação executada" },
+  elevacao: { nome: "Levante",  unidade: "m²", campo: "area",   rotuloExec: "Levante executado" }
 };
+/* ordem em que acontecem na obra */
+export const ORDEM_SERVICOS = ["faixa", "marcacao", "elevacao"];
+/* serviço que vem antes; lançar sem ele gera aviso de sequência */
+export const ANTERIOR = { marcacao: "faixa", elevacao: "marcacao" };
+export function emMetros(s){ return SERVICOS[s] ? SERVICOS[s].unidade === "ML" : false; }
+/* serviço de um apontamento; o que veio sem servico é levante */
+export function servicoDe(a){ return a && SERVICOS[a.servico] ? a.servico : "elevacao"; }
 export function servicoAtual(){ return SERVICOS[est.servico] ? est.servico : "elevacao"; }
 export function unidade(s){ return SERVICOS[s || servicoAtual()].unidade; }
 export function nomeServico(s){ return SERVICOS[s || servicoAtual()].nome; }
@@ -284,6 +293,24 @@ export function status(w, s){
   return "zero";
 }
 
+/* ------------------------------------------------------------
+   Aviso de sequência
+
+   Faixa → marcação → levante. Serviço lançado com o anterior em 0%
+   não é bloqueado (o apontador pode ter esquecido de lançar), mas a
+   peça vai para o filtro "Com aviso" até o anterior ser lançado.
+   ------------------------------------------------------------ */
+export function avisosSequencia(w){
+  const fora = [];
+  for(const s in ANTERIOR){
+    const antes = ANTERIOR[s];
+    if(percentual(w, s) > 0 && percentual(w, antes) <= 0)
+      fora.push(SERVICOS[s].nome + (s === "elevacao" ? " lançado" : " lançada") + " sem " + SERVICOS[antes].nome.toLowerCase());
+  }
+  return fora;
+}
+export function temAviso(w){ return !!w.avisos || avisosSequencia(w).length > 0; }
+
 export function chavePlanta(pavCodigo){
   const p = est.pavPorCodigo[pavCodigo];
   return p ? p.jogo : null;
@@ -303,7 +330,7 @@ export function visiveis(){
   return lista.filter(function(w){
     if(q && w.codigo.indexOf(q) === -1) return false;
     if(est.filtro === "todas") return true;
-    if(est.filtro === "avisos") return !!w.avisos;
+    if(est.filtro === "avisos") return temAviso(w);
     if(est.filtro === "minhas"){
       const pl = est.plano[w.id];
       return !!(pl && pl.responsavel && meuNome() &&
@@ -338,12 +365,13 @@ export function limparSelecao(){ est.selecao = {}; }
    quantitativo de projeto — elas não entram na conta e precisam
    aparecer como ressalva, não sumir */
 /* metro linear da seleção, para a marcação */
-export function linearDe(paredes){
+export function linearDe(paredes, servico){
+  const s = servico || "marcacao";
   let total = 0, falta = 0, sem = 0;
   for(const w of paredes){
-    if(!temPrevisto(w, "marcacao")){ sem++; continue; }
+    if(!temPrevisto(w, s)){ sem++; continue; }
     total += w.linear;
-    falta += w.linear * Math.max(0, 100 - percentual(w, "marcacao")) / 100;
+    falta += w.linear * Math.max(0, 100 - percentual(w, s)) / 100;
   }
   return { total: total, falta: falta, sem: sem };
 }
@@ -478,7 +506,8 @@ export function quantitativoMaterial(pav, sel){
     aptos: sel.slice(), divisas: divisasDaSelecao(pav, sel),
     ordem: ordem, previsto: previsto, assentado: assentado,
     blocos: ordem.filter(ehBloco), telas: ordem.filter(function(i){ return !ehBloco(i); }),
-    linear: linearDe(todas),
+    linear: linearDe(todas, "marcacao"),
+    faixa: linearDe(todas, "faixa"),
     area: areaDe(todas)
   };
 }
@@ -507,10 +536,10 @@ export function quantitativoMaterial(pav, sel){
    ------------------------------------------------------------ */
 export function producaoPorEquipe(apontamentos, de, ate, servico){
   const alvo = servico || servicoAtual();
-  const emMetros = alvo === "marcacao";
+  const metros = emMetros(alvo);
   const porPeca = {};
   for(const a of apontamentos){
-    if((a.servico || "elevacao") !== alvo) continue;
+    if(servicoDe(a) !== alvo) continue;
     const id = a.pavimento + "__" + a.parede;
     /* peça fora do controle (shaft) não aparece no mapa nem aqui */
     if(est.paredes.length && !est.porId[id]) continue;
@@ -522,7 +551,7 @@ export function producaoPorEquipe(apontamentos, de, ate, servico){
   const diasTotais = {};
 
   for(const id in porPeca){
-    for(const t of trechosDaPeca(porPeca[id], emMetros)){
+    for(const t of trechosDaPeca(porPeca[id], metros)){
       if(de && t.data < de) continue;
       if(ate && t.data > ate) continue;
 
@@ -638,7 +667,7 @@ export function datasPor(apontamentos, chave){
   const grupo = function(k, s){
     return (r[k] = r[k] || {})[s] || (r[k][s] = { inicio: "", ultimo: "", ultimoLanc: "" });
   };
-  for(const s of ["marcacao", "elevacao"]){
+  for(const s of ORDEM_SERVICOS){
     for(const t of producaoPorEquipe(apontamentos, "", "", s).trechos){
       const k = chave(est.porId[t.id]);
       if(!k) continue;
@@ -652,7 +681,7 @@ export function datasPor(apontamentos, chave){
   for(const a of apontamentos){
     const w = est.porId[a.pavimento + "__" + a.parede];
     const k = w && chave(w);
-    const s = a.servico === "marcacao" ? "marcacao" : "elevacao";
+    const s = servicoDe(a);
     const d = k && r[k] && r[k][s];
     if(!d) continue;
     const dia = String(a.data || "").slice(0, 10);
@@ -687,7 +716,7 @@ export function datasPorTorre(apontamentos){
    serviços; os dias são os de trabalho dos trechos, sem repetir dia */
 export function producaoPorPavimento(apontamentos, de, ate){
   const r = {};
-  for(const s of ["marcacao", "elevacao"]){
+  for(const s of ORDEM_SERVICOS){
     for(const t of producaoPorEquipe(apontamentos, de, ate, s).trechos){
       const pav = est.porId[t.id].pav;
       const P = r[pav] || (r[pav] = { equipes: {}, total: novoGrupo() });
@@ -703,7 +732,9 @@ export function producaoPorPavimento(apontamentos, de, ate){
   return r;
 }
 function novoGrupo(){
-  return { marcacao: { qtd: 0, pecas: {}, dias: {} }, elevacao: { qtd: 0, pecas: {}, dias: {} } };
+  const g = {};
+  for(const s of ORDEM_SERVICOS) g[s] = { qtd: 0, pecas: {}, dias: {} };
+  return g;
 }
 
 /* Quem pode assinar cada serviço. Serviço sem lista aceita qualquer

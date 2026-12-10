@@ -1,6 +1,6 @@
 import { $, esc } from "../ui.js";
 import { campoEquipe, fecharFicha, mostrarFolha, valorEquipe } from "./ficha.js";
-import { diasDoIntervalo, est, executado, hojeISO, limparSelecao, linearDe, materialDe, nf, ni,
+import { diasDoIntervalo, emMetros, est, executado, hojeISO, limparSelecao, linearDe, materialDe, nf, ni,
          nomeServico, nomesDeEquipe, percentual, periodoCurto, previsto, quantasSelecionadas,
          selecionadas, servicoAtual, temArea, temPrevisto, unidade } from "./modelo.js";
 import { gravarApontamento, gravarPlano } from "./nuvem.js";
@@ -75,7 +75,7 @@ export function abrirMaterialLote(){
   if(!paredes.length) return;
   est.loteAberto = true;
   const m = materialDe(paredes);
-  const lin = linearDe(paredes);
+  const lin = linearDe(paredes, servicoAtual() === "faixa" ? "faixa" : "marcacao");
   const ordem = Object.keys(m.previsto).map(Number).sort(function(a,b){ return a-b; });
   const ehBloco = function(i){ return String(est.skus[i]).indexOf("TELA") !== 0; };
   const soma = function(arr, obj){ return arr.reduce(function(s,i){ return s + (obj[i] || 0); }, 0); };
@@ -108,7 +108,7 @@ export function abrirMaterialLote(){
           ni(soma(blocos, m.previsto)) + "</div></div>" +
         '<div class="alv-fato"><div class="alv-fato__r">Metro linear</div><div class="alv-fato__v">' +
           (lin.total > 0 ? nf(lin.total,1) + " ML" : "—") + "</div></div>" +
-        '<div class="alv-fato"><div class="alv-fato__r">Falta marcar</div><div class="alv-fato__v">' +
+        '<div class="alv-fato"><div class="alv-fato__r">' + (servicoAtual() === "faixa" ? "Falta faixa" : "Falta marcar") + '</div><div class="alv-fato__v">' +
           (lin.total > 0 ? nf(lin.falta,1) + " ML" : "—") + "</div></div>" +
       "</div>" +
       (m.semQuant
@@ -186,7 +186,7 @@ export async function registrarLote(botao){
     if(msg){ msg.className = "alv-msg"; msg.textContent = "Gravando " + (i+1) + " de " + paredes.length + "…"; }
     const qtd = temPrevisto(w, servico) ? Math.round(previsto(w, servico) * pct) / 100 : null;
     const area = servico === "elevacao" ? qtd : null;
-    const metros = servico === "marcacao" ? qtd : null;
+    const metros = emMetros(servico) ? qtd : null;
     try{
       await gravarApontamento({ pavimento:w.pav, parede:w.codigo, servico:servico,
                                 data_inicio:ini, data:data,

@@ -1,5 +1,5 @@
 import { $, esc } from "../ui.js";
-import { SERVICOS, dataCurta, datasPorPavimento, datasPorTorre, est, hojeISO, todasAsTorres, nf, percentual, previsto, producaoPorEquipe,
+import { ORDEM_SERVICOS, SERVICOS, dataCurta, datasPorPavimento, datasPorTorre, est, hojeISO, todasAsTorres, nf, percentual, previsto, producaoPorEquipe,
          producaoPorPavimento, temPrevisto } from "./modelo.js";
 import { lerApontamentos } from "./nuvem.js";
 import { exportarEquipes } from "./exportar.js";
@@ -28,28 +28,28 @@ export function exportarDoRelatorio(botao){
 /* ------------------------------------------------------------
    RELATÓRIO — executado × total
 
-   Três esquemas verticais do prédio (Marcação, Levante, Total),
+   Três esquemas verticais do prédio (Faixa, Marcação, Levante),
    cada pavimento uma faixa preenchida até o % executado, e um
    gráfico de colunas com o % de cada pavimento nos três.
    Sai na tela e, pelo botão, em A4 (imprimir / salvar PDF).
 
    Como cada número é calculado:
-   - Marcação e Levante: executado ÷ previsto na unidade do
+   - Cada serviço: executado ÷ previsto na unidade do
      serviço (m e m²), somando as paredes do pavimento.
    - Pavimento sem quantitativo no serviço (semienterrado,
      academia, levante da cobertura): média do % das paredes,
      marcado com * — não entra no total em m/m² da obra.
-   - Total: média simples de Marcação e Levante. Onde só um dos
-     dois existe, vale ele.
+   - Sem coluna Total: cada serviço aparece separado (pedido do
+     Roberto em 10/12/2026, quando a Faixa entrou).
    ------------------------------------------------------------ */
 
-const ORDEM = ["marcacao", "elevacao", "total"];
-const NOME = { marcacao: "Marcação", elevacao: "Levante", total: "Total" };
+const ORDEM = ORDEM_SERVICOS;
+const NOME = { faixa: "Faixa", marcacao: "Marcação", elevacao: "Levante" };
 
 function calcularPavimento(p){
   const lista = est.porPavimento[p.c] || [];
   const r = { c: p.c, n: p.n, paredes: lista.length };
-  for(const s of ["marcacao", "elevacao"]){
+  for(const s of ORDEM){
     const comQ = lista.filter(function(w){ return temPrevisto(w, s); });
     if(comQ.length){
       let tot = 0, exe = 0;
@@ -65,19 +65,13 @@ function calcularPavimento(p){
       r[s] = null;
     }
   }
-  const m = r.marcacao, e = r.elevacao;
-  const partes = [m, e].filter(Boolean);
-  r.total = partes.length
-    ? { pct: partes.reduce(function(a, x){ return a + x.pct; }, 0) / partes.length,
-        porParedes: partes.some(function(x){ return x.porParedes; }) }
-    : null;
   return r;
 }
 
 export function dadosRelatorio(){
   const pavs = est.pavimentos.map(calcularPavimento);
   const obra = {};
-  for(const s of ["marcacao", "elevacao"]){
+  for(const s of ORDEM){
     let tot = 0, exe = 0; const fora = [];
     for(const r of pavs){
       if(!r[s]) continue;
@@ -86,7 +80,7 @@ export function dadosRelatorio(){
     }
     obra[s] = { pct: tot > 0 ? exe / tot * 100 : 0, exe: exe, tot: tot, fora: fora };
   }
-  obra.total = { pct: (obra.marcacao.pct + obra.elevacao.pct) / 2 };
+
   return { pavs: pavs, obra: obra };
 }
 
@@ -97,9 +91,7 @@ function pc(v){ return nf(v, 1) + "%"; }
 function cartoes(obra){
   return '<div class="alv-rel__cartoes">' + ORDEM.map(function(s){
     const o = obra[s];
-    const sub = s === "total"
-      ? "média de marcação e levante"
-      : nf(o.exe) + " de " + nf(o.tot) + " " + SERVICOS[s].unidade;
+    const sub = nf(o.exe) + " de " + nf(o.tot) + " " + SERVICOS[s].unidade;
     return '<div class="alv-rel__cartao alv-rel--' + s + '">' +
       '<div class="alv-rel__cartao-r"><i></i>' + NOME[s] + "</div>" +
       '<div class="alv-rel__cartao-v">' + pc(o.pct) + "</div>" +
@@ -143,7 +135,7 @@ function grafico(pavs){
   const L = 720, A = 300, mE = 38, mD = 8, mT = 12, mB = 46;
   const w = L - mE - mD, h = A - mT - mB;
   const grupo = w / pavs.length;
-  const larg = Math.min(16, (grupo - 10) / 3);
+  const larg = Math.min(16, (grupo - 10) / ORDEM.length);
   const y = function(v){ return mT + h - h * Math.max(0, Math.min(100, v)) / 100; };
   let svg = "";
   for(const t of [0, 25, 50, 75, 100]){
@@ -151,7 +143,7 @@ function grafico(pavs){
            '<text class="ey" x="' + (mE - 6) + '" y="' + (y(t) + 3.5) + '">' + t + "%</text>";
   }
   pavs.forEach(function(r, i){
-    const x0 = mE + grupo * i + (grupo - (larg * 3 + 4)) / 2;
+    const x0 = mE + grupo * i + (grupo - (larg * ORDEM.length + 2 * (ORDEM.length - 1))) / 2;
     ORDEM.forEach(function(s, k){
       const d = r[s];
       if(!d) return;
@@ -182,22 +174,33 @@ function grafico(pavs){
   "</figure>";
 }
 
+/* cabeçalho de dois andares: o nome de cada serviço sobre as suas colunas */
+function cabServicos(primeira, colunas){
+  return '<tr><th rowspan="2">' + primeira + "</th>" + ORDEM.map(function(s){
+      return '<th colspan="' + colunas(s).length + '">' + NOME[s] + "</th>";
+    }).join("") + "</tr>" +
+    "<tr>" + ORDEM.map(function(s){
+      return colunas(s).map(function(c){ return "<th>" + c + "</th>"; }).join("");
+    }).join("") + "</tr>";
+}
+
 function tabela(pavs, obra){
-  const cel = function(d, s){
+  const cel = function(d){
     if(!d) return "<td>—</td>";
-    const q = (s !== "total" && !d.porParedes) ? '<small>' + nf(d.exe) + " / " + nf(d.tot) + "</small>" : "";
+    const q = !d.porParedes ? '<small>' + nf(d.exe) + " / " + nf(d.tot) + "</small>" : "";
     return "<td>" + pc(d.pct) + (d.porParedes ? "*" : "") + q + "</td>";
   };
   return '<div class="alv-tabela-rolante"><table class="alv-tabela alv-rel__tab"><thead><tr>' +
-      "<th>Pavimento</th><th>Paredes</th><th>Marcação <small>(ML)</small></th>" +
-      "<th>Levante <small>(m²)</small></th><th>Total</th></tr></thead><tbody>" +
+      "<th>Pavimento</th><th>Paredes</th>" +
+      ORDEM.map(function(s){ return "<th>" + NOME[s] + " <small>(" + SERVICOS[s].unidade + ")</small></th>"; }).join("") +
+      "</tr></thead><tbody>" +
     pavs.slice().reverse().map(function(r){
       return "<tr><td>" + esc(r.n) + "</td><td>" + r.paredes + "</td>" +
-             cel(r.marcacao, "marcacao") + cel(r.elevacao, "elevacao") + cel(r.total, "total") + "</tr>";
+             ORDEM.map(function(s){ return cel(r[s]); }).join("") + "</tr>";
     }).join("") +
     '</tbody><tfoot><tr><td>Obra</td><td>' + pavs.reduce(function(a, r){ return a + r.paredes; }, 0) + "</td>" +
-      cel(obra.marcacao, "marcacao") + cel(obra.elevacao, "elevacao") +
-      "<td>" + pc(obra.total.pct) + "</td></tr></tfoot></table></div>";
+      ORDEM.map(function(s){ return cel(obra[s]); }).join("") +
+      "</tr></tfoot></table></div>";
 }
 
 /* ---------- datas: início, término e dias por pavimento ---------- */
@@ -209,13 +212,12 @@ function tabelaDatas(pavs, datas){
            "<td>" + (d.termino ? dataCurta(d.termino) : '<span class="alv-rel__andamento">em andamento</span>') + "</td>" +
            "<td>" + d.dias + (d.termino ? "" : "<small>até hoje</small>") + "</td>";
   };
-  const cab = "<th>Início</th><th>Último lanç.</th><th>Término</th><th>Dias úteis</th>";
+  const cab = ["Início", "Último lanç.", "Término", "Dias úteis"];
   return '<div class="alv-tabela-rolante"><table class="alv-tabela alv-rel__tab alv-rel__datas"><thead>' +
-      '<tr><th rowspan="2">Pavimento</th><th colspan="4">Marcação</th><th colspan="4">Levante</th></tr>' +
-      "<tr>" + cab + cab + "</tr></thead><tbody>" +
+      cabServicos("Pavimento", function(){ return cab; }) + "</thead><tbody>" +
     pavs.slice().reverse().map(function(r){
       const d = datas[r.c] || {};
-      return "<tr><td>" + esc(r.n) + "</td>" + cels(d.marcacao) + cels(d.elevacao) + "</tr>";
+      return "<tr><td>" + esc(r.n) + "</td>" + ORDEM.map(function(s){ return cels(d[s]); }).join("") + "</tr>";
     }).join("") + "</tbody></table></div>";
 }
 
@@ -230,18 +232,18 @@ function tabelaTorres(pavs, dt){
            "<td>" + (d.termino ? dataCurta(d.termino) : '<span class="alv-rel__andamento">em andamento</span>') + "</td>" +
            "<td>" + d.dias + "</td>";
   };
-  const cab = "<th>%</th><th>Início</th><th>Último lanç.</th><th>Término</th><th>Dias úteis</th>";
+  const todos = function(x){ return ORDEM.map(function(s){ return cels(x[s]); }).join(""); };
+  const cab = ["%", "Início", "Último lanç.", "Término", "Dias úteis"];
   return '<div class="alv-tabela-rolante"><table class="alv-tabela alv-rel__tab alv-rel__datas alv-rel__torres"><thead>' +
-      '<tr><th rowspan="2">Torre / pavimento</th><th colspan="5">Marcação</th><th colspan="5">Levante</th></tr>' +
-      "<tr>" + cab + cab + "</tr></thead><tbody>" +
+      cabServicos("Torre / pavimento", function(){ return cab; }) + "</thead><tbody>" +
     nomes.map(function(t){
       const T = dt.torres[t] || {};
       const linhas = pavs.slice().reverse().map(function(p){
         const d = dt.porPav[t + "|" + p.c];
         if(!d) return "";
-        return '<tr class="alv-rel__torre-pav"><td>' + esc(p.n) + "</td>" + cels(d.marcacao) + cels(d.elevacao) + "</tr>";
+        return '<tr class="alv-rel__torre-pav"><td>' + esc(p.n) + "</td>" + todos(d) + "</tr>";
       }).join("");
-      return '<tr class="alv-rel__torre"><td>Torre ' + esc(t) + "</td>" + cels(T.marcacao) + cels(T.elevacao) + "</tr>" + linhas;
+      return '<tr class="alv-rel__torre"><td>Torre ' + esc(t) + "</td>" + todos(T) + "</tr>" + linhas;
     }).join("") + "</tbody></table></div>";
 }
 
@@ -271,11 +273,13 @@ const ordemNome = function(a, b){
 function n(o){ return Object.keys(o).length; }
 function porDia(q, dias){ return dias ? nf(q / dias, 1) : "—"; }
 
+
 function producaoPeriodo(){
-  const pm = producaoPorEquipe(aps, est.periodoDe, est.periodoAte, "marcacao");
-  const pl = producaoPorEquipe(aps, est.periodoDe, est.periodoAte, "elevacao");
+  const P = {};
+  for(const s of ORDEM) P[s] = producaoPorEquipe(aps, est.periodoDe, est.periodoAte, s);
   const unicas = function(p){ const s = {}; p.trechos.forEach(function(t){ s[t.id] = 1; }); return n(s); };
-  const cartao = function(s, p){
+  const cartao = function(s){
+    const p = P[s];
     return '<div class="alv-rel__cartao alv-rel--' + s + '">' +
       '<div class="alv-rel__cartao-r"><i></i>' + NOME[s] + " no período</div>" +
       '<div class="alv-rel__cartao-v">' + nf(p.m2Total) + " <small>" + SERVICOS[s].unidade + "</small></div>" +
@@ -283,7 +287,7 @@ function producaoPeriodo(){
         porDia(p.m2Total, p.diasTotais) + " " + SERVICOS[s].unidade + "/dia</div>" +
     "</div>";
   };
-  const nomes = Object.keys(Object.assign({}, pm.equipes, pl.equipes)).sort(ordemNome);
+  const nomes = Object.keys(Object.assign.apply(null, [{}].concat(ORDEM.map(function(s){ return P[s].equipes; })))).sort(ordemNome);
   const linha = function(g, un){
     if(!g) return "<td>—</td><td></td><td></td><td></td>";
     const d = n(g.dias);
@@ -291,18 +295,24 @@ function producaoPeriodo(){
   };
   const tab = nomes.length
     ? '<div class="alv-tabela-rolante"><table class="alv-tabela alv-rel__tab"><thead>' +
-        '<tr><th rowspan="2">Profissional</th><th colspan="4">Marcação</th><th colspan="4">Levante</th></tr>' +
-        "<tr><th>ML</th><th>Paredes</th><th>Dias</th><th>ML/dia</th><th>m²</th><th>Paredes</th><th>Dias</th><th>m²/dia</th></tr>" +
+        cabServicos("Profissional", function(s){
+          const un = SERVICOS[s].unidade;
+          return [un, "Paredes", "Dias", un + "/dia"];
+        }) +
       "</thead><tbody>" +
       nomes.map(function(k){
-        return "<tr><td>" + esc(k) + "</td>" + linha(pm.equipes[k], "ML") + linha(pl.equipes[k], "m²") + "</tr>";
+        return "<tr><td>" + esc(k) + "</td>" +
+          ORDEM.map(function(s){ return linha(P[s].equipes[k], SERVICOS[s].unidade); }).join("") + "</tr>";
       }).join("") +
       "</tbody><tfoot><tr><td>Total</td>" +
-        "<td>" + nf(pm.m2Total) + " ML</td><td>" + unicas(pm) + "</td><td>" + pm.diasTotais + "</td><td>" + porDia(pm.m2Total, pm.diasTotais) + "</td>" +
-        "<td>" + nf(pl.m2Total) + " m²</td><td>" + unicas(pl) + "</td><td>" + pl.diasTotais + "</td><td>" + porDia(pl.m2Total, pl.diasTotais) + "</td>" +
+        ORDEM.map(function(s){
+          const p = P[s];
+          return "<td>" + nf(p.m2Total) + " " + SERVICOS[s].unidade + "</td><td>" + unicas(p) + "</td><td>" +
+                 p.diasTotais + "</td><td>" + porDia(p.m2Total, p.diasTotais) + "</td>";
+        }).join("") +
       "</tr></tfoot></table></div>"
     : '<div class="vazio">Nenhuma execução lançada neste período.</div>';
-  return '<div class="alv-rel__cartoes alv-rel__cartoes--2">' + cartao("marcacao", pm) + cartao("elevacao", pl) + "</div>" + tab;
+  return '<div class="alv-rel__cartoes alv-rel__cartoes--2">' + ORDEM.map(cartao).join("") + "</div>" + tab;
 }
 
 /* ---------- por pavimento, cada profissional ---------- */
@@ -316,16 +326,18 @@ function porPavimento(pavs){
         ? "<td>" + nf(q.qtd) + " " + un + "</td><td>" + n(q.pecas) + "</td><td>" + d + "</td>"
         : "<td>—</td><td></td><td></td>";
     };
+    const todos = function(g){
+      return ORDEM.map(function(s){ return cel(g[s], SERVICOS[s].unidade); }).join("");
+    };
     return '<div class="alv-rel__pav">' +
       "<h4>" + esc(p.n) + "</h4>" +
       '<div class="alv-tabela-rolante"><table class="alv-tabela alv-rel__tab"><thead>' +
-        '<tr><th rowspan="2">Profissional</th><th colspan="3">Marcação</th><th colspan="3">Levante</th></tr>' +
-        "<tr><th>ML</th><th>Paredes</th><th>Dias</th><th>m²</th><th>Paredes</th><th>Dias</th></tr></thead><tbody>" +
+        cabServicos("Profissional", function(s){ return [SERVICOS[s].unidade, "Paredes", "Dias"]; }) +
+        "</thead><tbody>" +
         Object.keys(P.equipes).sort(ordemNome).map(function(k){
-          const g = P.equipes[k];
-          return "<tr><td>" + esc(k) + "</td>" + cel(g.marcacao, "ML") + cel(g.elevacao, "m²") + "</tr>";
+          return "<tr><td>" + esc(k) + "</td>" + todos(P.equipes[k]) + "</tr>";
         }).join("") +
-        "</tbody><tfoot><tr><td>Total " + esc(p.n) + "</td>" + cel(P.total.marcacao, "ML") + cel(P.total.elevacao, "m²") +
+        "</tbody><tfoot><tr><td>Total " + esc(p.n) + "</td>" + todos(P.total) +
       "</tr></tfoot></table></div></div>";
   });
   return blocos.length ? blocos.join("") : '<div class="vazio">Nenhuma execução lançada neste período.</div>';
@@ -348,6 +360,7 @@ export function desenharRelatorio(){
     : erroLeitura ? '<div class="vazio">Não foi possível ler os lançamentos: ' + esc(erroLeitura) + "</div>"
     : '<div class="alv-msg">Carregando lançamentos…</div>';
   const notaFora = [];
+  if(obra.faixa.fora.length) notaFora.push("faixa de " + obra.faixa.fora.join(", "));
   if(obra.marcacao.fora.length) notaFora.push("marcação de " + obra.marcacao.fora.join(", "));
   if(obra.elevacao.fora.length) notaFora.push("levante de " + obra.elevacao.fora.join(", "));
 
@@ -388,8 +401,8 @@ export function desenharRelatorio(){
         (temAps ? porPavimento(pavs) : espera) + "</section>" +
 
       '<p class="alv-rel__nota">' +
-        "Marcação em ML (metro linear) e levante em m², pelo último apontamento de cada parede. " +
-        "Total = média simples de marcação e levante. " +
+        "Faixa e marcação em ML (metro linear) e levante em m², pelo último apontamento de cada parede. " +
+        "Cada serviço é medido separado, sem total combinado. " +
         "Início = 1º apontamento do serviço no pavimento; término = último apontamento, quando o pavimento chega a 100%; " +
         "dias de trabalho: segunda a sexta, sem feriados nacionais, de Pernambuco e de Recife. A produção do período credita a cada profissional o avanço que ele fez em cada parede; " +
         "paredes e dias do total não repetem a mesma parede nem o mesmo dia. " +

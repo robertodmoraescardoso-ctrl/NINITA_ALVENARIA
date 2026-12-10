@@ -95,19 +95,27 @@ voltaram a pedido do Roberto: o filtro `ehParede`, em
 
 ---
 
-## Dois serviços, duas unidades
+## Três serviços, duas unidades
 
-A alvenaria se mede de dois jeitos, e o painel trata os dois como
-serviços separados — o seletor no alto da página troca entre eles, e
+A alvenaria tem três serviços (faixa → marcação → levante), medidos em
+dois jeitos, e o painel trata cada um como
+serviço separado — o seletor no alto da página troca entre eles, e
 mapa, indicadores, prazos e produção seguem o que estiver escolhido:
 
 | Serviço | O que é | Unidade | De onde vem o previsto |
 |---|---|---|---|
 | **Levante** | subir a parede | m² | tabelas QUANTITATIVO das elevações (soma modular dos blocos) |
 | **Marcação** | a 1ª fiada | metro linear | `LEV_COTAÇÃO_M² ALVENARIA DETALHADO_R00.xlsx`, aba MEMORIA |
+| **Faixa** | antes da marcação (desde 10/12/2026) | metro linear | o mesmo comprimento da marcação |
+
+Ordem e ligação: `ORDEM_SERVICOS` e `ANTERIOR` em `modelo.js`. Lançar um
+serviço com o anterior em 0% não é bloqueado; `avisosSequencia` põe a
+parede no filtro *Com aviso* ("Marcação lançada sem faixa", "Levante
+lançado sem marcação"). O banco só aceita `servico = 'faixa'` depois da
+`migracoes/009_faixa.sql`.
 
 Cada parede guarda um apontamento por serviço: marcar não conclui o
-levante, e o histórico mostra os dois lado a lado, etiquetados.
+levante, e o histórico mostra os serviços lado a lado, etiquetados.
 
 **O metro linear não cobre tudo.** A planilha de cotação traz só as
 paredes `PR` do térreo, do tipo e da cobertura:
@@ -304,12 +312,12 @@ A soma dos trechos é sempre o executado atual do mapa (`trechosDaPeca`,
 em `modelo.js`).
 
 **Quem pode assinar cada serviço.** `EQUIPES_FIXAS`, em `modelo.js`, está
-vazio: marcação e levante aceitam qualquer equipe ativa da aba Equipes,
+vazio: os três serviços aceitam qualquer equipe ativa da aba Equipes,
 mais "Outra (digitar)". Para prender um serviço a uma lista fechada,
 ponha `{ marcacao: ["Nome", ...] }`.
 
 **Planilha por equipe.** *Exportar por equipe (.xlsx)* sai no período da
-tela, com os dois serviços: `Resumo por equipe` (SOMASES da outra aba) e
+tela, com os três serviços: `Resumo por equipe` (SOMASES da outra aba) e
 `Peças por equipe` (uma linha por trecho, com filtro e SUBTOTAL).
 
 **Dias de trabalho, não corridos.** Contam só segunda a sexta, fora os
@@ -626,10 +634,10 @@ em 23/11/2026).
 
 ## Relatório (executado × total)
 
-Aba *Relatório* (`assets/js/alvenaria/relatorio.js`): obra inteira, os dois serviços.
+Aba *Relatório* (`assets/js/alvenaria/relatorio.js`): obra inteira, os três serviços.
 
-- Marcação e levante = executado ÷ previsto (m e m²) somando as paredes; pavimento sem quantitativo no serviço usa a média do % das paredes, marcado com *, e fica fora do total em m/m² da obra.
-- Total = média simples de marcação e levante.
+- Faixa, marcação e levante = executado ÷ previsto (m e m²) somando as paredes; pavimento sem quantitativo no serviço usa a média do % das paredes, marcado com *, e fica fora do total em m/m² da obra.
+- Sem coluna Total: cada serviço separado (pedido de 10/12/2026, quando a Faixa entrou).
 - Esquema vertical do prédio por serviço, colunas agrupadas por pavimento (SVG) e tabela.
 - Início e término por pavimento (`datasPorPavimento`): início = começo do 1º
   trecho do serviço no andar; término = último trecho, só quando o andar chega a

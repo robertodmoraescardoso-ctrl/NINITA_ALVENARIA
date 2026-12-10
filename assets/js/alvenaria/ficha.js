@@ -1,5 +1,5 @@
 import { $, esc } from "../ui.js";
-import { AVISOS, EQUIPES_FIXAS, SERVICOS, dataCurta, definirMeuNome, diasDoIntervalo, est, executado, hojeISO, inicioDe, m2Executado, meuNome, nf, ni, nomeServico, nomesDeEquipe, percentual, periodoCurto, previsto, servicoAtual, temArea, temPrevisto, unidade } from "./modelo.js";
+import { AVISOS, EQUIPES_FIXAS, ORDEM_SERVICOS, SERVICOS, avisosSequencia, emMetros, servicoDe, dataCurta, definirMeuNome, diasDoIntervalo, est, executado, hojeISO, inicioDe, m2Executado, meuNome, nf, ni, nomeServico, nomesDeEquipe, percentual, periodoCurto, previsto, servicoAtual, temArea, temPrevisto, unidade } from "./modelo.js";
 import { apagarApontamento, gravarApontamento, gravarPlano, lerHistorico } from "./nuvem.js";
 
 /* ------------------------------------------------------------
@@ -100,6 +100,8 @@ function montar(w, carregando){
       fato("Área líquida", temArea(w) ? nf(w.area) + " m²" : "—") +
       fato("Blocos", w.blocos === null ? "—" : ni(w.blocos)) +
       fato("Espessura", w.espessura === null ? "—" : w.espessura + " cm") +
+      fato("Faixa", temPrevisto(w, "faixa")
+            ? nf(executado(w, "faixa")) + " ML" : percentual(w, "faixa") + "%") +
       fato("Marcação", temPrevisto(w, "marcacao")
             ? nf(executado(w, "marcacao")) + " ML" : percentual(w, "marcacao") + "%") +
       fato("Levante", temArea(w)
@@ -107,6 +109,9 @@ function montar(w, carregando){
     "</div>" +
     [].concat(w.avisos.split("")).map(function(f){
       return AVISOS[f] ? '<div class="alv-alerta"><i>' + AVISOS[f][1] + "</i><span>" + esc(AVISOS[f][0]) + "</span></div>" : "";
+    }).join("") +
+    avisosSequencia(w).map(function(t){
+      return '<div class="alv-alerta"><i>!</i><span>' + esc(t) + "</span></div>";
     }).join("") +
     (espessurasDistintas(w) > 1
       ? '<div class="alv-alerta"><i>i</i><span>Parede mista: tem bloco de mais de uma espessura. ' +
@@ -134,6 +139,7 @@ function montar(w, carregando){
   '<div class="alv-bloco-sec alv-ficha__pad"><h4>Histórico</h4>' +
     (historico.length
       ? '<div class="alv-fatos" style="margin-bottom:8px">' +
+          fato("Faixa iniciada", inicioDaParede("faixa") ? dataCurta(inicioDaParede("faixa")) : "—") +
           fato("Marcação iniciada", inicioDaParede("marcacao") ? dataCurta(inicioDaParede("marcacao")) : "—") +
           fato("Levante iniciado", inicioDaParede("elevacao") ? dataCurta(inicioDaParede("elevacao")) : "—") +
         "</div>" : "") +
@@ -141,15 +147,15 @@ function montar(w, carregando){
      : carregando ? '<div class="alv-msg">Carregando lançamentos…</div>'
      : historico.length
        ? '<div class="alv-hist">' + historico.map(function(l){
-           const sv = l.servico === "marcacao" ? "marcacao" : "elevacao";
-           const q = sv === "marcacao" ? l.metros_m : l.area_m2;
+           const sv = servicoDe(l);
+           const q = emMetros(sv) ? l.metros_m : l.area_m2;
            const dd = diasDoIntervalo(inicioDe(l), l.data);
            const confirmando = l.id && String(l.id) === aguardandoExclusao;
            return '<div class="alv-hist__l' + (confirmando ? " confirmando" : "") + '">' +
              '<span class="alv-hist__d">' +
              esc(periodoCurto(inicioDe(l), l.data)) +
              (dd > 1 ? ' <i class="alv-hist__dias">' + dd + " dias</i>" : "") + "</span>" +
-             '<span class="alv-selo ' + (sv === "marcacao" ? "andamento" : "ok") + '" style="margin-right:2px">' +
+             '<span class="alv-selo ' + (sv === "marcacao" ? "andamento" : sv === "faixa" ? "faixa" : "ok") + '" style="margin-right:2px">' +
                SERVICOS[sv].nome + "</span>" +
              '<span class="alv-hist__p">' + Math.round(Number(l.percentual)) + "%</span>" +
              '<span class="alv-hist__q">' + esc(l.equipe || "sem equipe") +
@@ -180,7 +186,7 @@ function montar(w, carregando){
 function inicioDaParede(s){
   let menor = "";
   for(const l of historico){
-    if((l.servico === "marcacao" ? "marcacao" : "elevacao") !== s) continue;
+    if(servicoDe(l) !== s) continue;
     const d = inicioDe(l);
     if(d && (!menor || d < menor)) menor = d;
   }
@@ -191,7 +197,7 @@ function linhaInicio(s){
   const d = inicioDaParede(s);
   return d
     ? '<div class="alv-msg" style="margin:0 0 8px"><b>' + esc(nomeServico(s)) +
-      (s === "marcacao" ? " iniciada em " : " iniciado em ") +
+      (s === "elevacao" ? " iniciado em " : " iniciada em ") +
       esc(dataCurta(d)) + "</b> · data fixa, do 1º apontamento.</div>"
     : '<div class="alv-msg" style="margin:0 0 8px">' + esc(nomeServico(s)) +
       " ainda sem apontamento: o início da parede será o “de” deste lançamento.</div>";
@@ -210,19 +216,19 @@ function blocoApontamento(w){
   const tem = temPrevisto(w, s);
   /* a última equipe DESTE serviço: quem levantou não é quem marcou */
   const doServico = historico.find(function(l){
-    return (l.servico === "marcacao" ? "marcacao" : "elevacao") === s;
+    return servicoDe(l) === s;
   });
   const ultima = (doServico && doServico.equipe) || "";
 
   /* o apontamento é de UM serviço por vez; a aba aqui dentro troca
      sem fechar a ficha e acompanha o serviço em foco no painel */
   const abas = '<div class="alv-servico" style="margin:0 0 10px">' +
-    Object.keys(SERVICOS).reverse().map(function(k){
+    ORDEM_SERVICOS.map(function(k){
       return '<button type="button" data-servico="' + k + '" aria-pressed="' + (k === s) + '">' +
              SERVICOS[k].nome + " <i>" + SERVICOS[k].unidade + "</i></button>";
     }).join("") + "</div>";
 
-  const semQuant = s === "marcacao"
+  const semQuant = emMetros(s)
     ? "Esta peça não tem comprimento na planilha de cotação — semienterrado e academia não constam dela. Dá para marcar concluída ou não."
     : (w.area === 0
         ? "A tabela de projeto não traz bloco de vedação nesta peça: não há m² para medir."
@@ -349,7 +355,7 @@ export async function registrarApontamento(botao){
   const s = servicoAtual();
   const qtd = temPrevisto(w, s) ? Math.round(previsto(w, s) * pct) / 100 : null;
   const area = s === "elevacao" ? qtd : null;
-  const metros = s === "marcacao" ? qtd : null;
+  const metros = emMetros(s) ? qtd : null;
 
   botao.disabled = true;
   diz("#alvMsg", "Gravando…");
@@ -407,7 +413,7 @@ export async function excluirApontamento(botao){
     recalcularSituacao(w);
     repintar();
     montar(w, false);
-    const s = alvo ? (alvo.servico === "marcacao" ? "marcacao" : "elevacao") : null;
+    const s = alvo ? servicoDe(alvo) : null;
     diz("#alvMsg", "Lançamento excluído." +
       (s ? " " + nomeServico(s) + " da peça voltou para " + percentual(w, s) + "%." : ""));
   }catch(e){
@@ -422,7 +428,7 @@ export async function excluirApontamento(botao){
 function recalcularSituacao(w){
   for(const s in SERVICOS){
     const resto = historico.filter(function(l){
-      return (l.servico === "marcacao" ? "marcacao" : "elevacao") === s;
+      return servicoDe(l) === s;
     });
     const chave = w.id + "__" + s;
     if(resto.length) est.situacao[chave] = resto[0];   /* lerHistorico já vem do mais novo */
