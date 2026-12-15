@@ -200,6 +200,10 @@ Duas coisas separadas:
 1. **A conta** — criada no Supabase, em *Authentication > Users*. Sem
    conta ninguém entra. O convite por e-mail deixa a pessoa escolher a
    própria senha.
+   Quem esqueceu a senha usa *Esqueci minha senha* na tela de entrada.
+   Para o link funcionar, o Supabase precisa ter, em *Authentication >
+   URL Configuration*, o **Site URL** e as **Redirect URLs** apontando
+   para `https://robertodmoraescardoso-ctrl.github.io/NINITA_ALVENARIA/`.
 2. **O papel** — definido na página, em *Equipes > Quem tem acesso*:
 
 | Papel | Pode |

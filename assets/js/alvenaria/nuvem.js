@@ -71,6 +71,24 @@ export async function entrar(email, senha){
   return usuario;
 }
 
+/* manda o e-mail de recuperação; o link volta para esta mesma página,
+   que abre a tela de nova senha. O endereço precisa estar em
+   Authentication → URL Configuration → Redirect URLs no Supabase. */
+export async function pedirRecuperacao(email){
+  const volta = location.origin + location.pathname;
+  const r = await sb.auth.resetPasswordForEmail(email, { redirectTo: volta });
+  if(r.error) throw r.error;
+  guardarCfgLocal("email", email);
+}
+
+/* troca a senha de quem entrou pelo link de recuperação */
+export async function trocarSenha(senha){
+  const r = await sb.auth.updateUser({ password: senha });
+  if(r.error) throw r.error;
+  usuario = r.data.user;
+  return usuario;
+}
+
 export async function sair(){
   try { await sb.auth.signOut(); } catch(e){}
   usuario = null;

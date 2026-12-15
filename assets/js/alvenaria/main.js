@@ -8,7 +8,7 @@ import { alternarApto, alternarSelecao, carregarCatalogo, composicao, definirMeu
          temArea, temPrevisto, textoDePessoas, unidade, visiveis } from "./modelo.js";
 import { CHAVE_SB, URL_SB, apagarEquipe, apagarPerfil, cfgLocal, conectar, entrar, gravarEquipe,
          gravarPerfil, guardarCfgLocal, lerEquipes, lerPerfis, lerPlano, lerSituacao,
-         problemaConfig, sair, sessaoAtual, usuario } from "./nuvem.js";
+         pedirRecuperacao, problemaConfig, sair, sessaoAtual, trocarSenha, usuario } from "./nuvem.js";
 import { recarregarConsumo } from "./consumo.js";
 import { lancamentosLidos, definirPeriodo, desenharAptosMapa, desenharEquipes, desenharFiltros, desenharIndicadores, desenharMaterial,
          desenharPavimentos, desenharPerfis, desenharPrazos, desenharProducao } from "./paineis.js";
@@ -27,6 +27,20 @@ import { desenharRelatorio, imprimirRelatorio, recarregarRelatorio, exportarDoRe
    ------------------------------------------------------------ */
 
 window.vnCarregado = true;
+
+/* o link de recuperação de senha volta com o resultado no endereço
+   (#...type=recovery ou #error=...). Lido aqui, antes de o Supabase
+   tratar e limpar o endereço. */
+const LINK_EMAIL = (function(){
+  const h = new URLSearchParams(String(location.hash || "").replace(/^#/, ""));
+  return {
+    recuperar: h.get("type") === "recovery",
+    erro: h.get("error_code") || h.get("error") || ""
+  };
+})();
+function limparEndereco(){
+  try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){}
+}
 
 function travar(){ document.body.classList.add("bloqueado"); }
 function destravar(){
@@ -59,25 +73,86 @@ function telaConfiguracao(mensagem){
     '<button class="btn btn--marca portao__btn" id="btnSalvarCfg">Ligar à nuvem</button>' +
   "</div></div>";
 }
-function telaLogin(mensagem){
+function telaLogin(mensagem, ok){
   travar();
   $("#modais").innerHTML =
   '<div class="cortina portao"><div class="portao__caixa">' +
     '<img class="portao__logo" src="' + logoSrc() + '" alt="Villa Ninita">' +
     "<h2>Alvenaria de vedação</h2>" +
     '<p class="portao__ajuda">Entre com o usuário que o Roberto cadastrou para você.</p>' +
-    (mensagem ? '<div class="portao__erro">' + esc(mensagem) + "</div>" : "") +
+    (mensagem ? '<div class="' + (ok ? "portao__ok" : "portao__erro") + '">' + esc(mensagem) + "</div>" : "") +
     '<label class="portao__r" for="loginEmail">E-mail</label>' +
     '<input class="portao__campo" type="email" id="loginEmail" autocomplete="username" ' +
       'inputmode="email" autocapitalize="off" value="' + esc(cfgLocal("email","")) + '">' +
     '<label class="portao__r" for="loginSenha">Senha</label>' +
     '<input class="portao__campo" type="password" id="loginSenha" autocomplete="current-password">' +
     '<button class="btn btn--marca portao__btn" id="btnEntrar">Entrar</button>' +
+    '<button class="portao__link" id="btnEsqueci" type="button">Esqueci minha senha</button>' +
   "</div></div>";
   setTimeout(function(){
     const e = $("#loginEmail"), s = $("#loginSenha");
     if(e && !e.value) e.focus(); else if(s) s.focus();
   }, 60);
+}
+
+async function esqueciSenha(){
+  const email = ($("#loginEmail").value || "").trim();
+  if(!email || email.indexOf("@") < 1){
+    telaLogin("Escreva seu e-mail no campo acima e toque de novo em \"Esqueci minha senha\".");
+    return;
+  }
+  const b = $("#btnEsqueci");
+  b.disabled = true; b.textContent = "Enviando…";
+  try{
+    await pedirRecuperacao(email);
+    telaLogin("Se esse e-mail estiver cadastrado, chega nele um link para criar a senha nova. " +
+              "O link vale uma vez só e expira em cerca de 1 hora.", true);
+  }catch(e){
+    const t = String(e && e.message || e);
+    telaLogin(/rate limit|too many|security purposes/i.test(t)
+      ? "Muitos pedidos seguidos. Espere alguns minutos e tente de novo."
+      : "Não foi possível enviar o e-mail: " + t);
+  }
+}
+
+function telaNovaSenha(mensagem){
+  travar();
+  $("#modais").innerHTML =
+  '<div class="cortina portao"><div class="portao__caixa">' +
+    '<img class="portao__logo" src="' + logoSrc() + '" alt="Villa Ninita">' +
+    "<h2>Criar senha nova</h2>" +
+    '<p class="portao__ajuda">' + esc((usuario && usuario.email) || "") +
+      "<br>Escolha uma senha com pelo menos 6 caracteres.</p>" +
+    (mensagem ? '<div class="portao__erro">' + esc(mensagem) + "</div>" : "") +
+    '<label class="portao__r" for="novaSenha">Senha nova</label>' +
+    '<input class="portao__campo" type="password" id="novaSenha" autocomplete="new-password">' +
+    '<label class="portao__r" for="novaSenha2">Repita a senha</label>' +
+    '<input class="portao__campo" type="password" id="novaSenha2" autocomplete="new-password">' +
+    '<button class="btn btn--marca portao__btn" id="btnSalvarSenha">Salvar senha e entrar</button>' +
+  "</div></div>";
+  setTimeout(function(){ const c = $("#novaSenha"); if(c) c.focus(); }, 60);
+}
+
+async function salvarNovaSenha(){
+  const s1 = $("#novaSenha").value || "", s2 = $("#novaSenha2").value || "";
+  if(s1.length < 6){ telaNovaSenha("A senha precisa ter pelo menos 6 caracteres."); return; }
+  if(s1 !== s2){ telaNovaSenha("As duas senhas não são iguais."); return; }
+  const b = $("#btnSalvarSenha");
+  b.disabled = true; b.textContent = "Salvando…";
+  try{
+    await trocarSenha(s1);
+    limparEndereco();
+    fecharModal();
+    destravar();
+    aviso("Senha nova salva. Use-a da próxima vez que entrar.");
+    await carregarDaNuvem();
+  }catch(e){
+    const t = String(e && e.message || e);
+    telaNovaSenha(/different from the old|same/i.test(t) ? "A senha nova precisa ser diferente da antiga."
+      : /weak|short|at least/i.test(t) ? "Senha fraca demais. Use uma mais longa."
+      : /session|expired|jwt/i.test(t) ? "O link expirou. Volte ao login e peça outro em \"Esqueci minha senha\"."
+      : "Não foi possível salvar: " + t);
+  }
 }
 
 async function fazerLogin(){
@@ -204,7 +279,7 @@ document.addEventListener("click", function(ev){
   const alvo = ev.target.closest(
     "[data-pav],[data-aba],[data-vista],[data-zoom],[data-inverter],[data-filtro],[data-peca]," +
     "[data-pct],[data-lpct],[data-apto],[data-eqdel],[data-perfdel],[data-apdel],[data-selecionar],[data-periodo],[data-servico],[data-mescopo]," +
-    "#alvFechar,#alvRegistrar,#alvSalvarPlano,#btnEntrar,#btnSalvarCfg,#alvSair,#alvCortina," +
+    "#alvFechar,#alvRegistrar,#alvSalvarPlano,#btnEntrar,#btnEsqueci,#btnSalvarSenha,#btnSalvarCfg,#alvSair,#alvCortina," +
     "#alvEqAdd,#alvPerfAdd,#alvExpPav,#alvExpPredio,#alvExpEquipes,#alvRelImprimir,#alvRelExportar," +
     "#alvLoteMaterial,#alvLotePlanejar,#alvLoteApontar,#alvLoteLimpar,#alvLoteRegistrar,#alvLoteSalvarPlano,#alvMarcarVisiveis");
   if(!alvo) return;
@@ -269,6 +344,8 @@ document.addEventListener("click", function(ev){
 
   if(alvo.id === "alvCortina" || alvo.id === "alvFechar"){ fecharFicha(); return; }
   if(alvo.id === "btnEntrar"){ fazerLogin(); return; }
+  if(alvo.id === "btnEsqueci"){ esqueciSenha(); return; }
+  if(alvo.id === "btnSalvarSenha"){ salvarNovaSenha(); return; }
   if(alvo.id === "btnSalvarCfg"){ salvarConfiguracao(); return; }
   if(alvo.id === "alvSair"){ sair().then(function(){ location.reload(); }); return; }
   if(alvo.id === "alvRegistrar"){ registrarApontamento(alvo); return; }
@@ -492,6 +569,7 @@ function ajustarIntervalo(idIni, idFim, idAviso, mexido){
 document.addEventListener("keydown", function(ev){
   if(ev.key === "Escape" && est.aberta) fecharFicha();
   if(ev.key === "Enter" && $("#btnEntrar")) fazerLogin();
+  if(ev.key === "Enter" && $("#btnSalvarSenha")) salvarNovaSenha();
 });
 
 let tempoResize;
@@ -667,6 +745,14 @@ function salvarConfiguracao(){
   }
 
   const u = await sessaoAtual();
+  if(LINK_EMAIL.recuperar && u){ telaNovaSenha(); return; }
+  if(LINK_EMAIL.erro){
+    limparEndereco();
+    if(!u){
+      telaLogin("O link do e-mail expirou ou já foi usado. Peça outro em \"Esqueci minha senha\".");
+      return;
+    }
+  }
   if(!u){ telaLogin(); return; }
   destravar();
   await carregarDaNuvem();
