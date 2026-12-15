@@ -683,8 +683,8 @@ quantas peças e quantos m² estão escolhidos. Dali saem três ações:
 
 Na planta, no modo de seleção os pinos não escolhidos esmaecem e o
 escolhido cresce, com anel amarelo, ✓ e o código; peça com o código
-impresso mais de uma vez na prancha (PR080 do tipo, shafts) acende
-todos os pinos, mas conta uma vez. O botão mostra quantas: *Sair da
+impresso mais de uma vez na prancha (PR080, PR103 do tipo, shafts) acende
+só o pino tocado, mas a parede inteira conta uma vez. O botão mostra quantas: *Sair da
 seleção (N)*. (Antes o escolhido tinha só um anel claro, quase igual
 à borda branca de todo pino, e parecia que um toque marcava várias.)
 **Marcar visíveis** (aparece no modo de seleção)

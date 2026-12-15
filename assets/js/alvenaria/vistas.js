@@ -56,8 +56,9 @@ export function desenharPlanta(){
             '<img class="' + (est.inverter ? "invertida" : "") + '" src="' + esc(g.imagem) + '" ' +
                  'width="' + g.w + '" height="' + g.h + '" ' +
                  'alt="Planta de 1ª fiada — ' + esc(est.pavPorCodigo[pav].n) + '" decoding="async">' +
-            usadas.map(function(m){
+            usadas.map(function(m, i){
               return '<button type="button" class="alv-pino" data-peca="' + pav + '__' + m[0] + '" ' +
+                     'data-marca="' + i + '" ' +
                      'style="left:' + (m[1]*100).toFixed(3) + '%;top:' + (m[2]*100).toFixed(3) + '%" ' +
                      'aria-label="' + esc(m[0]) + '">' +
                      '<span class="alv-rot">' + esc(m[0]) + '</span></button>';
@@ -141,13 +142,20 @@ export function pintarPinos(){
   visiveis().forEach(function(w){ vis[w.id] = true; });
   const filtrando = est.filtro !== "todas" || !!est.busca.trim() || aptosAtivos(est.pav).length > 0;
   tela.classList.toggle("selecionando", !!est.selecionando);
+  /* parede longa tem o código impresso várias vezes na prancha: acende
+     só o pino tocado (selecao guarda o número dele). Quem entrou pelo
+     mosaico ou por "Marcar visíveis" (selecao = true) acende o primeiro. */
+  const acesa = {};
   Array.prototype.forEach.call(tela.querySelectorAll(".alv-pino"), function(b){
     const w = est.porId[b.dataset.peca];
     if(!w) return;
     const s = status(w);
+    const sel = est.selecionando ? est.selecao[w.id] : null;
+    const esta = !!sel && (sel === true ? !acesa[w.id] : String(sel) === b.dataset.marca);
+    if(esta) acesa[w.id] = true;
     b.className = "alv-pino " + s + (filtrando && !vis[w.id] ? " apagado" : "") +
-      (est.selecionando && est.selecao[w.id] ? " escolhida" : "");
-    if(est.selecionando) b.setAttribute("aria-pressed", String(!!est.selecao[w.id])); else b.removeAttribute("aria-pressed");
+      (esta ? " escolhida" : "");
+    if(est.selecionando) b.setAttribute("aria-pressed", String(esta)); else b.removeAttribute("aria-pressed");
     b.title = w.codigo + " · " + ROTULO[s] + " · " + percentual(w) + "%";
   });
 }

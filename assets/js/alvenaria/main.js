@@ -400,8 +400,8 @@ document.addEventListener("click", function(ev){
     /* no mosaico em modo de seleção o toque marca a peça;
        na planta e fora do modo, abre a ficha como sempre */
     if(est.selecionando && est.vista === "planta" && est.aba === "mapa"){
-      /* shaft pode ter mais de um pino: pintarPinos acerta todos */
-      alternarSelecao(alvo.dataset.peca);
+      /* parede com vários pinos: acende só o tocado; a parede conta uma vez */
+      alternarSelecao(alvo.dataset.peca, alvo.dataset.marca);
       pintarPinos();
       desenharBarraLote();
       const bs = $("#alvSelecionar");

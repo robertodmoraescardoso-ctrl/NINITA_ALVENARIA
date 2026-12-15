@@ -362,8 +362,10 @@ export function quantasSelecionadas(){
   for(const id in est.selecao){ if(est.selecao[id]) n++; }
   return n;
 }
-export function alternarSelecao(id){
-  if(est.selecao[id]) delete est.selecao[id]; else est.selecao[id] = true;
+/* marca: número do pino tocado na planta (só para acender aquele) */
+export function alternarSelecao(id, marca){
+  if(est.selecao[id]) delete est.selecao[id];
+  else est.selecao[id] = marca != null && marca !== "" ? String(marca) : true;
 }
 export function limparSelecao(){ est.selecao = {}; }
 
