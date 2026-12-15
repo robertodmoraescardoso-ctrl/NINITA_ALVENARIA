@@ -682,7 +682,8 @@ quantas peças e quantos m² estão escolhidos. Dali saem três ações:
   apaga o que já existe.
 
 Na planta, no modo de seleção os pinos não escolhidos esmaecem e o
-escolhido cresce, com anel amarelo, ✓ e o código; peça com o código
+escolhido ganha anel amarelo, ✓ e o código (sem crescer, para não
+cobrir o vizinho); com pinos colados vale o de centro mais perto do toque; peça com o código
 impresso mais de uma vez na prancha (PR080, PR103 do tipo, shafts) acende
 só o pino tocado, mas a parede inteira conta uma vez. O botão mostra quantas: *Sair da
 seleção (N)*. (Antes o escolhido tinha só um anel claro, quase igual

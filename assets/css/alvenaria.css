@@ -115,10 +115,13 @@
    branca que todo pino tem */
 .alv-tela.selecionando .alv-pino:not(.escolhida){opacity:.35;filter:grayscale(.5)}
 .alv-tela.selecionando .alv-pino.apagado:not(.escolhida){opacity:.12}
+/* sem scale: crescer aumentava também a área de toque e, com o pino
+   por cima (z-index), um toque no vizinho caía nele e o desmarcava.
+   O anel (box-shadow) não pega toque. */
 .alv-pino.escolhida{opacity:1;filter:none;z-index:3;
-  transform:translate(-50%,-50%) scale(1.35);
   border-color:#08121f;
-  box-shadow:0 0 0 3px #ffd23f,0 0 0 5px #08121f}
+  box-shadow:0 0 0 4px #ffd23f,0 0 0 6px #08121f}
+.alv-pino.escolhida::after{inset:0}
 .alv-pino.escolhida::before{content:"✓";position:absolute;inset:0;display:grid;place-items:center;
   color:#08121f;font-size:calc(var(--alv-pino-d,14px) * .7);font-weight:800;line-height:1}
 .alv-tela.selecionando .alv-pino.escolhida .alv-rot{display:block}

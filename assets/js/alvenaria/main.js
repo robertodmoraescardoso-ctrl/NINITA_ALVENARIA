@@ -274,6 +274,18 @@ function repintar(){
 definirRepintar(repintar);
 definirRepintarLote(repintar);
 
+function pinoMaisPerto(ev, alvo){
+  if(!ev || !ev.detail || ev.clientX == null) return alvo;   /* teclado */
+  let melhor = alvo, dMin = Infinity;
+  Array.prototype.forEach.call(document.querySelectorAll("#alvTela .alv-pino"), function(b){
+    const r = b.getBoundingClientRect();
+    const dx = r.left + r.width/2 - ev.clientX, dy = r.top + r.height/2 - ev.clientY;
+    const d = dx*dx + dy*dy;
+    if(d < dMin){ dMin = d; melhor = b; }
+  });
+  return melhor;
+}
+
 /* ---------- eventos ---------- */
 document.addEventListener("click", function(ev){
   const alvo = ev.target.closest(
@@ -400,8 +412,15 @@ document.addEventListener("click", function(ev){
     /* no mosaico em modo de seleção o toque marca a peça;
        na planta e fora do modo, abre a ficha como sempre */
     if(est.selecionando && est.vista === "planta" && est.aba === "mapa"){
-      /* parede com vários pinos: acende só o tocado; a parede conta uma vez */
-      alternarSelecao(alvo.dataset.peca, alvo.dataset.marca);
+      /* pinos colados: as áreas de toque se sobrepõem, então vale o pino
+         cujo centro está mais perto do dedo, não o que está por cima */
+      const pino = pinoMaisPerto(ev, alvo);
+      const id = pino.dataset.peca, marca = pino.dataset.marca;
+      /* parede com vários pinos: acende só o tocado; a parede conta uma vez.
+         Tocar noutro pino da mesma parede já marcada só muda o pino aceso. */
+      if(est.selecao[id] && est.selecao[id] !== true && String(est.selecao[id]) !== String(marca))
+        est.selecao[id] = String(marca);
+      else alternarSelecao(id, marca);
       pintarPinos();
       desenharBarraLote();
       const bs = $("#alvSelecionar");
