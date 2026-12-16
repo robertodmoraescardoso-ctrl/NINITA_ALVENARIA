@@ -78,13 +78,19 @@ voltaram a pedido do Roberto: o filtro `ehParede`, em
 - **Quantitativo:** térreo e tipo têm m², blocos e SKU por shaft
   (881 blocos no térreo, 578 em cada tipo). Cobertura e semienterrado
   só têm o código, sem m², como as PR desses andares.
-- **Marcação:** o projeto não traz metro linear de shaft, então a
-  marcação dele é lançada só em %, sem somar metros. Exceção: no tipo,
-  SH005, SH006, SH012, SH013, SH018, SH019, SH025, SH027, SH033 e
-  SH034 têm o comprimento medido na planta de 1ª fiada
-  (`POCO_ALV_PE_006_TP-1FIA_R00`), conferido pelo Roberto em 10/12/2026:
-  soma dos trechos a e b pela face externa, menos 0,09 m no canto,
-  margem de uns 3 cm.
+- **Faixa e marcação (ML):** o projeto não traz metro linear de shaft.
+  O comprimento foi medido bloco a bloco nos PDFs das plantas de 1ª
+  fiada (`TP-1FIA_R02` e `TE-1FIA_R03`, com a mesma geometria da R00 e
+  da R04 que o site mostra) e aprovado pelo Roberto em 16/12/2026.
+  Valem os 34 shafts do tipo (43,91 m por andar) e 41 dos 47 do térreo
+  (64,13 m). Regra: soma dos trechos pela face externa, descontando a
+  largura no canto; vão de porta e pilarete de concreto (PLR) não
+  entram. Margem de uns 3 cm por trecho. SH006 e SH019 do tipo, de
+  10/12, foram corrigidos (1,65 para 1,74 e 0,89 para 1,46). No SH028 do
+  tipo e no SH020 do térreo, o trecho curto encostado na PR ficou fora:
+  os blocos dele não estão no quantitativo do shaft. Seguem sem ML, só
+  em %: SH032, 036, 037, 041, 042 e 046 do térreo (zero bloco no
+  projeto) e os da cobertura e do semienterrado.
 - **Apartamento:** o croqui só lista PR. `aptoDosShafts` põe cada shaft
   no apartamento da parede PR mais próxima na prancha de 1ª fiada
   (`w.aptoPorPosicao` guarda qual PR decidiu).
