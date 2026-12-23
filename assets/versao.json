@@ -1,10 +1,11 @@
 {
-  "v": "20261223-100104",
+  "v": "20261223-101311",
   "modulos": [
     "assets/js/alvenaria/consumo.js",
     "assets/js/alvenaria/estoque.js",
     "assets/js/alvenaria/exportar.js",
     "assets/js/alvenaria/ficha.js",
+    "assets/js/alvenaria/importar.js",
     "assets/js/alvenaria/kanban.js",
     "assets/js/alvenaria/lote.js",
     "assets/js/alvenaria/main.js",

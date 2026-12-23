@@ -106,6 +106,7 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--borda);color:
     <li><a href="#material">Material e pallets</a></li>
     <li><a href="#estoque">Estoque: lançamentos e kanban</a></li>
     <li><a href="#ler">Estoque: como ler os números</a></li>
+    <li><a href="#importar">Importar apontamentos</a></li>
     <li><a href="#perdas">Perdas e replanejamento de pedidos</a></li>
     <li><a href="#regras">Regras que não podem falhar</a></li>
     <li><a href="#problemas">Quando algo não bate</a></li>
@@ -151,7 +152,7 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--borda);color:
   <h2>3. A tela principal</h2>
   <p>De cima para baixo:</p>
   <ul>
-    <li><b>Abas</b>: <span class="rotulo">Mapa</span>, <span class="rotulo">Prazos</span>, <span class="rotulo">Equipes</span>, <span class="rotulo">Material</span>, <span class="rotulo">Estoque</span>, e o link <b>Manual</b>.</li>
+    <li><b>Abas</b>: <span class="rotulo">Mapa</span>, <span class="rotulo">Prazos</span>, <span class="rotulo">Equipes</span>, <span class="rotulo">Material</span>, <span class="rotulo">Estoque</span>, <span class="rotulo">Perdas</span>, <span class="rotulo">Relatório</span>, <span class="rotulo">Importar</span>, e o link <b>Manual</b>.</li>
     <li><b>Serviço</b>: <span class="rotulo">Faixa</span> (antes da marcação, medida em metro linear), <span class="rotulo">Marcação</span> (1ª fiada, metro linear) ou <span class="rotulo">Levante</span> (a parede, m²). Tudo na tela passa a falar do serviço escolhido.</li>
     <li><b>Sequência</b>: faixa → marcação → levante. Lançar a marcação numa parede sem faixa, ou o levante sem marcação, é permitido, mas a parede ganha um aviso ("Marcação lançada sem faixa", "Levante lançado sem marcação") e entra no filtro <b>Com aviso</b> até o serviço anterior ser lançado.</li>
     <li><b>Pavimentos</b>: semienterrado, térreo, 1º ao 6º tipo, academia e cobertura. Cada botão mostra quantas paredes e o % executado.</li>
@@ -305,6 +306,30 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--borda);color:
   <p><b>Exportar planilha (.xlsx)</b> sai com as abas Resumo por equipe, Datas por torre, Por pavimento, Datas por pavimento e Peças por equipe. Na aba <b>Datas por pavimento</b>, as linhas recuadas abaixo de cada andar são os apartamentos dele.</p>
   <p>O botão <b>Imprimir / salvar PDF</b> gera uma folha A4 clara, com a data e a hora de emissão. No celular, escolha “Salvar como PDF” na tela de impressão.</p>
   <div class="quadro"><p>O asterisco (*) marca pavimento sem quantitativo naquele serviço (semienterrado, academia, levante da cobertura): o % vem da média das paredes e não entra no total em m/m² da obra. Os números são os do último apontamento de cada parede.</p></div>
+</section>
+
+<section id="importar">
+  <h2>Importar apontamentos</h2>
+  <p>A aba <span class="rotulo">Importar</span> lança vários apontamentos de uma vez a partir de uma tabela colada — a leitura da ronda, uma planilha de campo, o que for. Cada linha vira um lançamento igual ao da ficha, no mesmo histórico: não existe caminho paralelo nem registro que escape da auditoria.</p>
+  <ol class="passos">
+    <li>Cole a tabela no campo e toque em <b>Analisar</b>. Nada é gravado aqui.</li>
+    <li>Confira a tabela: cada linha mostra a parede, o serviço, o período e, na última coluna, <b>o que vai acontecer</b> — de quantos por cento para quantos por cento, e quanto isso dá em metro ou m².</li>
+    <li>Desmarque o que não quiser gravar. Linha com erro fica com um <b>!</b> vermelho e não grava de jeito nenhum.</li>
+    <li>Escolha <b>quem executou</b> e toque em <b>Gravar</b>. O que gravou sai da lista, então apertar duas vezes não duplica.</li>
+  </ol>
+  <h3>O formato</h3>
+  <p>Cabeçalho na primeira linha, colunas em qualquer ordem, separadas por tabulação (é o que sai ao copiar de uma planilha), ponto e vírgula ou vírgula:</p>
+  <ul>
+    <li><b>pavimento</b>: o código (<span class="rotulo">TE</span>, <span class="rotulo">TP01</span>) ou o nome do andar (Térreo, 1º tipo).</li>
+    <li><b>parede</b>: PR045 ou SH012.</li>
+    <li><b>servico</b>: faixa, marcacao ou elevacao — <i>levante</i> também é aceito.</li>
+    <li><b>percentual</b>: 0 a 100; aceita 80% e vírgula decimal.</li>
+    <li><b>inicio</b> e <b>fim</b>: AAAA-MM-DD ou DD/MM/AAAA. Sem fim, vale o início; sem os dois, vale hoje.</li>
+    <li><b>confianca</b> (opcional): alta, media ou baixa. A de <b>confiança baixa entra desmarcada</b> — é a linha que a leitura não fechou sozinha e que depende da sua conferência.</li>
+    <li><b>equipe</b> (opcional): só quando aquela linha for de equipe diferente da escolhida na tela.</li>
+    <li><b>observacao</b> (opcional): vai junto no lançamento.</li>
+  </ul>
+  <div class="quadro"><p>A tela avisa, sem bloquear, quando o lançamento <b>abaixa</b> o percentual da parede (é correção), quando ela <b>já está</b> naquele percentual, quando falta o <b>serviço anterior</b> da sequência faixa → marcação → levante e quando a mesma parede aparece <b>repetida</b> no que você colou. Quem decide é você: o aviso é para a linha não passar despercebida.</p></div>
 </section>
 
 <section id="perdas">

@@ -18,6 +18,7 @@ import { exportarEquipes, exportarMaterial } from "./exportar.js";
 import { desenharEstoque } from "./estoque.js";
 import { desenharPerdas } from "./perdas.js";
 import { alternarDatasPav, desenharRelatorio, imprimirRelatorio, recarregarRelatorio, exportarDoRelatorio } from "./relatorio.js";
+import { analisarImportacao, desenharImportar, gravarImportacao, limparTela, marcarLinha, marcarTodasLinhas } from "./importar.js";
 
 /* ------------------------------------------------------------
    ALVENARIA DE VEDAÇÃO — ponto de partida
@@ -227,13 +228,13 @@ function repintar(){
   desenharPavimentos();
   desenharIndicadores();
 
-  const abas = { mapa:"#alvMapa", prazos:"#alvPrazosTela", equipes:"#alvEquipesTela", material:"#alvMaterial", estoque:"#alvEstoqueTela", perdas:"#alvPerdasTela", relatorio:"#alvRelatorioTela" };
+  const abas = { mapa:"#alvMapa", prazos:"#alvPrazosTela", equipes:"#alvEquipesTela", material:"#alvMaterial", estoque:"#alvEstoqueTela", perdas:"#alvPerdasTela", relatorio:"#alvRelatorioTela", importar:"#alvImportarTela" };
   for(const k in abas){ const el = $(abas[k]); if(el) el.classList.toggle("oculto", est.aba !== k); }
   /* o relatório é da obra inteira e dos dois serviços: o seletor de
      serviço, os pavimentos e os indicadores do pavimento saem da frente */
   ["main > .alv-servico", "#alvPavs", "#alvIndicadores"].forEach(function(sel){
     const el = document.querySelector(sel);
-    if(el) el.classList.toggle("oculto", est.aba === "relatorio" || est.aba === "perdas");
+    if(el) el.classList.toggle("oculto", est.aba === "relatorio" || est.aba === "perdas" || est.aba === "importar");
   });
   Array.prototype.forEach.call(document.querySelectorAll("[data-aba]"), function(b){
     b.setAttribute("aria-selected", String(b.dataset.aba === est.aba));
@@ -271,6 +272,7 @@ function repintar(){
   if(est.aba === "prazos") desenharPrazos();
   if(est.aba === "material") desenharMaterial();
   if(est.aba === "relatorio") desenharRelatorio();
+  if(est.aba === "importar") desenharImportar();
 
   const av = $("#alvAviso");
   av.innerHTML = est.aviso ? "<strong>Atenção.</strong> " + esc(est.aviso) : "";
@@ -299,9 +301,10 @@ function pinoMaisPerto(ev, alvo){
 document.addEventListener("click", function(ev){
   const alvo = ev.target.closest(
     "[data-pav],[data-aba],[data-vista],[data-zoom],[data-inverter],[data-filtro],[data-peca]," +
-    "[data-pct],[data-lpct],[data-apto],[data-eqdel],[data-perfdel],[data-apdel],[data-selecionar],[data-periodo],[data-servico],[data-mescopo],[data-reldatas]," +
+    "[data-pct],[data-lpct],[data-apto],[data-eqdel],[data-perfdel],[data-apdel],[data-selecionar],[data-periodo],[data-servico],[data-mescopo],[data-reldatas],[data-impsel]," +
     "#alvFechar,#alvRegistrar,#alvSalvarPlano,#btnEntrar,#btnEsqueci,#btnSalvarSenha,#btnSalvarCfg,#alvSair,#alvCortina," +
     "#alvEqAdd,#alvPerfAdd,#alvExpPav,#alvExpPredio,#alvExpEquipes,#alvRelImprimir,#alvRelExportar," +
+    "#alvImpAnalisar,#alvImpLimpar,#alvImpTodas,#alvImpGravar," +
     "#alvLoteMaterial,#alvLotePlanejar,#alvLoteApontar,#alvLoteLimpar,#alvLoteRegistrar,#alvLoteSalvarPlano,#alvMarcarVisiveis");
   if(!alvo) return;
 
@@ -311,6 +314,13 @@ document.addEventListener("click", function(ev){
     if(est.aba === "relatorio") desenharRelatorio();
     return;
   }
+  /* importação em lote */
+  if(alvo.dataset.impsel){ marcarLinha(alvo.dataset.impsel); return; }
+  if(alvo.id === "alvImpAnalisar"){ analisarImportacao(); return; }
+  if(alvo.id === "alvImpLimpar"){ limparTela(); return; }
+  if(alvo.id === "alvImpTodas"){ marcarTodasLinhas(); return; }
+  if(alvo.id === "alvImpGravar"){ gravarImportacao(alvo, repintarAposGravar); return; }
+
   /* relatório: abre as datas por apartamento do pavimento tocado */
   if(alvo.dataset.reldatas){ alternarDatasPav(alvo.dataset.reldatas); return; }
   if(alvo.dataset.mescopo){

@@ -590,3 +590,39 @@
 .alv-perda__barra::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--texto-3)}
 .alv-perda__barra i{position:absolute;top:0;bottom:0;border-radius:4px}
 .alv-perda__sem td{color:var(--texto-3)}
+
+/* ---------------- aba Importar ---------------- */
+/* A tabela de conferência é larga: rola na horizontal como as
+   outras, e a coluna do efeito quebra em duas linhas. */
+.alv-imp-texto{
+  width:100%; margin-top:10px; padding:10px 11px; resize:vertical;
+  border:1px solid var(--borda); border-radius:var(--r);
+  background:var(--fundo-2); color:var(--texto);
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.5px; line-height:1.6;
+  white-space:pre; overflow-x:auto;
+}
+.alv-imp-texto:focus{outline:2px solid var(--marca-clara);outline-offset:1px}
+.alv-imp-acoes{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:9px}
+.alv-imp-acoes .alv-msg{margin:0}
+.alv-imp-resumo{
+  display:flex; gap:10px; align-items:center; flex-wrap:wrap;
+  margin:16px 0 8px; font-size:13px; color:var(--texto-2);
+}
+.alv-imp-tab{font-size:12.5px}
+.alv-imp-tab td:first-child,.alv-imp-tab th:first-child{width:34px;text-align:center}
+.alv-imp-tab td:nth-child(2){font-variant-numeric:tabular-nums}
+.alv-imp-caixa{
+  width:22px; height:22px; padding:0; display:grid; place-items:center;
+  border:1px solid var(--borda); border-radius:5px; background:var(--fundo-2);
+  color:var(--texto); font-size:13px; line-height:1; cursor:pointer;
+}
+.alv-imp-caixa[aria-pressed="true"]{background:var(--marca);border-color:var(--marca);color:#fff}
+.alv-imp-erro{
+  display:inline-grid; place-items:center; width:22px; height:22px;
+  border-radius:5px; background:var(--st-atraso); color:#fff; font-weight:700; font-size:13px;
+}
+.alv-imp-ef{white-space:normal;min-width:230px;text-align:left}
+.alv-imp-aviso{display:block;color:var(--st-andamento);font-size:11px;margin-top:2px}
+.alv-imp-falha{color:var(--st-atraso)}
+.alv-imp-l--erro td{background:rgba(220,90,80,.07)}
+.alv-imp-l--fora td{opacity:.5}
