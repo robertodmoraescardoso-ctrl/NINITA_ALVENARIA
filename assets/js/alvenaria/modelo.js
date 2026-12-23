@@ -748,6 +748,18 @@ export function resumoDatas(datas){
            dias: diasDoIntervalo(inicio, termino || hojeISO()) };
 }
 
+/* Por apartamento, dentro de cada pavimento: a chave é "PAV|01A".
+   Cada parede PR está em um apartamento só, então agrupar por
+   w.aptos[0] dá exatamente o mesmo recorte que os chips do mapa —
+   parede de divisa inclusive, que já pertence a um deles. O que não
+   tem apartamento (academia, shaft não atribuído) cai em "PAV|—",
+   para a soma das linhas fechar com a do pavimento. */
+export function datasPorApartamento(apontamentos){
+  return datasPor(apontamentos, function(w){
+    return w.pav + "|" + ((w.aptos && w.aptos[0]) || "\u2014");
+  });
+}
+
 /* por torre e, dentro dela, por pavimento: { torres, porPav } */
 export function datasPorTorre(apontamentos){
   return {

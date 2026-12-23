@@ -566,6 +566,24 @@
   .alv-rel__torres th,.alv-rel__torres td{padding:4px 5px !important}
 }
 .alv-rel__nao{text-align:center !important;color:var(--rel-tinta-3);font-style:italic}
+/* nome do pavimento que abre as linhas dos apartamentos */
+.alv-rel__exp{
+  border:0; background:none; padding:0; font:inherit; color:inherit;
+  display:inline-flex; align-items:center; gap:7px; cursor:pointer; text-align:left;
+  min-height:var(--toque);
+}
+.alv-rel__exp-s{
+  display:inline-grid; place-items:center; width:17px; height:17px; flex:none;
+  border:1px solid var(--borda); border-radius:4px; font-size:12px; line-height:1;
+  color:var(--rel-tinta-2);
+}
+.alv-rel__exp:hover .alv-rel__exp-s{border-color:var(--marca-clara);color:var(--marca-clara)}
+.alv-rel__pav-aberto td{background:var(--fundo-3)}
+@media print{
+  .alv-rel__exp{min-height:0}
+  .alv-rel__exp-s{display:none}
+  .alv-rel__pav-aberto td{background:#eaf0f5 !important;font-weight:700}
+}
 
 /* aba Perdas: barra centrada no zero (direita = perda, esquerda = usou menos) */
 .alv-perda__barra{position:relative;display:inline-block;width:120px;height:8px;border-radius:4px;background:var(--linha,rgba(127,127,127,.18));vertical-align:middle}

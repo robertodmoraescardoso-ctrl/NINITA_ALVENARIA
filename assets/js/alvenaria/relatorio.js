@@ -1,5 +1,6 @@
 import { $, esc } from "../ui.js";
-import { ORDEM_SERVICOS, SERVICOS, dataCurta, datasPorPavimento, datasPorTorre, est, hojeISO, todasAsTorres, nf, percentual, previsto, producaoPorEquipe,
+import { ORDEM_SERVICOS, SERVICOS, apartamentosDe, dataCurta, datasPorApartamento, datasPorPavimento, datasPorTorre, est, hojeISO,
+         todasAsTorres, nf, percentual, previsto, producaoPorEquipe,
          producaoPorPavimento, temPrevisto } from "./modelo.js";
 import { lerApontamentos } from "./nuvem.js";
 import { exportarEquipes } from "./exportar.js";
@@ -7,6 +8,16 @@ import { exportarEquipes } from "./exportar.js";
 /* lançamentos lidos para as datas e a produção; relidos a cada vez
    que a aba é aberta, para o relatório sair com o que foi apontado */
 let aps = null, lendo = false, erroLeitura = "";
+
+/* pavimentos abertos na tabela de datas: toque no nome do
+   pavimento e ele abre as linhas dos apartamentos. Fica no módulo
+   para a escolha sobreviver à repintura do relatório. */
+const abertos = {};
+export function alternarDatasPav(codigo){
+  if(!codigo) return;
+  if(abertos[codigo]) delete abertos[codigo]; else abertos[codigo] = true;
+  desenharRelatorio();
+}
 
 export function recarregarRelatorio(){
   aps = null; erroLeitura = "";
@@ -204,7 +215,7 @@ function tabela(pavs, obra){
 }
 
 /* ---------- datas: início, término e dias por pavimento ---------- */
-function tabelaDatas(pavs, datas){
+function tabelaDatas(pavs, datas, datasAp){
   const cels = function(d){
     if(!d || !d.inicio) return "<td>—</td><td>—</td><td>—</td><td>—</td>";
     return "<td>" + dataCurta(d.inicio) + "</td>" +
@@ -213,12 +224,36 @@ function tabelaDatas(pavs, datas){
            "<td>" + d.dias + (d.termino ? "" : "<small>até hoje</small>") + "</td>";
   };
   const cab = ["Início", "Último lanç.", "Término", "Dias úteis"];
+  /* linha do pavimento e, se estiver aberto, uma linha por
+     apartamento com as mesmas colunas */
+  const linhaPav = function(r){
+    const aptos = apartamentosDe(r.c);
+    const d = datas[r.c] || {};
+    const aberto = !!abertos[r.c];
+    const nome = aptos.length
+      ? '<button type="button" class="alv-rel__exp" data-reldatas="' + esc(r.c) +
+        '" aria-expanded="' + aberto + '"><span class="alv-rel__exp-s" aria-hidden="true">' +
+        (aberto ? "\u2212" : "+") + "</span>" + esc(r.n) + "</button>"
+      : esc(r.n);
+    let fora = '<tr class="' + (aberto ? "alv-rel__pav-aberto" : "") + '"><td>' + nome + "</td>" +
+               ORDEM.map(function(s){ return cels(d[s]); }).join("") + "</tr>";
+    if(!aberto || !datasAp) return fora;
+    const chaves = aptos.map(function(a){ return [a, r.c + "|" + a]; });
+    if(datasAp[r.c + "|\u2014"]) chaves.push(["Sem apartamento", r.c + "|\u2014"]);
+    fora += chaves.map(function(k){
+      const x = datasAp[k[1]] || {};
+      return '<tr class="alv-rel__torre-pav"><td>' + esc(k[0]) + "</td>" +
+             ORDEM.map(function(s){ return cels(x[s]); }).join("") + "</tr>";
+    }).join("");
+    return fora;
+  };
+
   return '<div class="alv-tabela-rolante"><table class="alv-tabela alv-rel__tab alv-rel__datas"><thead>' +
       cabServicos("Pavimento", function(){ return cab; }) + "</thead><tbody>" +
-    pavs.slice().reverse().map(function(r){
-      const d = datas[r.c] || {};
-      return "<tr><td>" + esc(r.n) + "</td>" + ORDEM.map(function(s){ return cels(d[s]); }).join("") + "</tr>";
-    }).join("") + "</tbody></table></div>";
+    pavs.slice().reverse().map(linhaPav).join("") + "</tbody></table></div>" +
+    '<div class="alv-msg">Toque no nome do pavimento para abrir as datas de cada apartamento. ' +
+      "<b>Término</b> é o dia em que a <b>última parede</b> daquele recorte fechou 100% no serviço: " +
+      "enquanto faltar uma, fica em andamento e os dias correm até hoje.</div>";
 }
 
 /* ---------- por torre: a torre e, abaixo, cada pavimento dela ---------- */
@@ -356,6 +391,9 @@ export function desenharRelatorio(){
   garantirLancamentos();
   const temAps = aps !== null && !erroLeitura;
   const datas = temAps ? datasPorPavimento(aps) : null;
+  /* uma passada só cobre todos os apartamentos de todos os
+     pavimentos; as linhas abertas leem daqui */
+  const datasAp = temAps ? datasPorApartamento(aps) : null;
   const espera = !est.conectado ? '<div class="vazio">Entre na obra para ver as datas e a produção.</div>'
     : erroLeitura ? '<div class="vazio">Não foi possível ler os lançamentos: ' + esc(erroLeitura) + "</div>"
     : '<div class="alv-msg">Carregando lançamentos…</div>';
@@ -387,8 +425,8 @@ export function desenharRelatorio(){
       '<section class="alv-rel__quebra"><h3>Por torre — início, último lançamento e término</h3>' +
         (temAps ? tabelaTorres(pavs, datasPorTorre(aps)) : espera) + "</section>" +
 
-      '<section class="alv-rel__quebra"><h3>Início e término por pavimento</h3>' +
-        (temAps ? tabelaDatas(pavs, datas) : espera) + "</section>" +
+      '<section class="alv-rel__quebra"><h3>Início e término por pavimento e apartamento</h3>' +
+        (temAps ? tabelaDatas(pavs, datas, datasAp) : espera) + "</section>" +
 
       '<section class="alv-rel__quebra"><h3>Percentual executado por pavimento</h3>' + grafico(pavs) + "</section>" +
 

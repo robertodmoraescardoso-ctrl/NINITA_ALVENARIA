@@ -17,7 +17,7 @@ import { alternarInversao, aplicarZoom, desenharMosaico, desenharPlanta, irAtePe
 import { exportarEquipes, exportarMaterial } from "./exportar.js";
 import { desenharEstoque } from "./estoque.js";
 import { desenharPerdas } from "./perdas.js";
-import { desenharRelatorio, imprimirRelatorio, recarregarRelatorio, exportarDoRelatorio } from "./relatorio.js";
+import { alternarDatasPav, desenharRelatorio, imprimirRelatorio, recarregarRelatorio, exportarDoRelatorio } from "./relatorio.js";
 
 /* ------------------------------------------------------------
    ALVENARIA DE VEDAÇÃO — ponto de partida
@@ -299,7 +299,7 @@ function pinoMaisPerto(ev, alvo){
 document.addEventListener("click", function(ev){
   const alvo = ev.target.closest(
     "[data-pav],[data-aba],[data-vista],[data-zoom],[data-inverter],[data-filtro],[data-peca]," +
-    "[data-pct],[data-lpct],[data-apto],[data-eqdel],[data-perfdel],[data-apdel],[data-selecionar],[data-periodo],[data-servico],[data-mescopo]," +
+    "[data-pct],[data-lpct],[data-apto],[data-eqdel],[data-perfdel],[data-apdel],[data-selecionar],[data-periodo],[data-servico],[data-mescopo],[data-reldatas]," +
     "#alvFechar,#alvRegistrar,#alvSalvarPlano,#btnEntrar,#btnEsqueci,#btnSalvarSenha,#btnSalvarCfg,#alvSair,#alvCortina," +
     "#alvEqAdd,#alvPerfAdd,#alvExpPav,#alvExpPredio,#alvExpEquipes,#alvRelImprimir,#alvRelExportar," +
     "#alvLoteMaterial,#alvLotePlanejar,#alvLoteApontar,#alvLoteLimpar,#alvLoteRegistrar,#alvLoteSalvarPlano,#alvMarcarVisiveis");
@@ -311,6 +311,8 @@ document.addEventListener("click", function(ev){
     if(est.aba === "relatorio") desenharRelatorio();
     return;
   }
+  /* relatório: abre as datas por apartamento do pavimento tocado */
+  if(alvo.dataset.reldatas){ alternarDatasPav(alvo.dataset.reldatas); return; }
   if(alvo.dataset.mescopo){
     est.materialEscopo = alvo.dataset.mescopo;
     if(est.materialEscopo === "predio") recarregarConsumo();

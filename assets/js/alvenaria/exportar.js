@@ -1,5 +1,5 @@
 import { $ } from "../ui.js";
-import { ORDEM_SERVICOS, SERVICOS, apartamentosDe, aptosAtivos, est, hojeISO, datasPorPavimento, datasPorTorre, todasAsTorres, palletsDe, porPallet, producaoPorEquipe, producaoPorPavimento, quantitativoMaterial, somaPallets, temPallets } from "./modelo.js";
+import { ORDEM_SERVICOS, SERVICOS, apartamentosDe, aptosAtivos, est, hojeISO, datasPorApartamento, datasPorPavimento, datasPorTorre, todasAsTorres, palletsDe, porPallet, producaoPorEquipe, producaoPorPavimento, quantitativoMaterial, somaPallets, temPallets } from "./modelo.js";
 
 /* ------------------------------------------------------------
    EXPORTAR — quantitativo de material em planilha Excel (.xlsx)
@@ -764,17 +764,27 @@ export async function exportarEquipes(apontamentos, botao, idMsg){
       return ["início", "último lançamento", "término", "dias úteis"].map(function(c){ return NOME(s) + ": " + c; });
     }))));
     const dt = function(iso){ return iso ? num(serialData(iso), "dd/mm/yyyy") : null; };
-    est.pavimentos.slice().reverse().forEach(function(p){
-      const l = [p.n];
+    /* mesma quebra da tela: o pavimento e, abaixo, cada apartamento */
+    const datasAp = datasPorApartamento(apontamentos || []);
+    const linhaD = function(rot, g){
+      const l = [rot];
       SV.forEach(function(s){
-        const d = datas[p.c] && datas[p.c][s];
+        const d = g && g[s];
         if(!d || !d.inicio){ l.push("não iniciado", null, null, null); return; }
         l.push(dt(d.inicio), dt(d.ultimoLanc || d.ultimo), d.termino ? dt(d.termino) : "em andamento", num(d.dias, "0"));
       });
-      D.push(l);
+      return l;
+    };
+    est.pavimentos.slice().reverse().forEach(function(p){
+      D.push(linhaD(p.n, datas[p.c]));
+      apartamentosDe(p.c).forEach(function(a){
+        D.push(linhaD("   " + a, datasAp[p.c + "|" + a]));
+      });
+      if(datasAp[p.c + "|\u2014"]) D.push(linhaD("   sem apartamento", datasAp[p.c + "|\u2014"]));
     });
     D.push([]);
-    D.push(["Início = 1º apontamento do serviço no pavimento. Término = último apontamento, quando o pavimento chega a 100%. " +
+    D.push(["Início = 1º apontamento do serviço no recorte. Término = dia em que a última parede do recorte fechou 100%; " +
+            "enquanto faltar uma, fica em andamento. As linhas recuadas são os apartamentos do pavimento acima. " +
             "Dias de trabalho (segunda a sexta, sem feriados nacionais, de Pernambuco e de Recife) do início ao término; em andamento, até a data de emissão."]);
     const abaDatas = folha(XLSX, D, [18].concat([].concat.apply([], SV.map(function(){ return [14, 16, 16, 12]; }))));
     abaDatas["!merges"] = [{ s: { r: D.length - 1, c: 0 }, e: { r: D.length - 1, c: 4 * nS } }];
