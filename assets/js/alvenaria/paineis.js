@@ -1,7 +1,7 @@
 import { $, esc } from "../ui.js";
 import { lerApontamentos } from "./nuvem.js";
 import { htmlConsumoPredio } from "./consumo.js";
-import { SERVICOS, apartamentosDe, aptosAtivos, composicao, dataCurta, est, executado, hojeISO, linearDe, m2Executado, meuNome, nf, ni, nomeServico, percentual, pessoasDaEquipe, palletsDe, paredesDosAptos, paredesEmFoco, previsto, producaoPorEquipe, quantitativoMaterial, ROTULO, servicoAtual, somaPallets, status, temAviso, temPallets, temArea, temPrevisto, unidade, visiveis } from "./modelo.js";
+import { ORDEM_SERVICOS, SERVICOS, apartamentosDe, aptosAtivos, composicao, dataCurta, datasDe, est, executado, hojeISO, linearDe, m2Executado, meuNome, nf, ni, nomeServico, percentual, pessoasDaEquipe, palletsDe, paredesDosAptos, paredesEmFoco, previsto, producaoPorEquipe, quantitativoMaterial, resumoDatas, ROTULO, servicoAtual, somaPallets, status, temAviso, temPallets, temArea, temPrevisto, unidade, visiveis } from "./modelo.js";
 
 /* ------------------------------------------------------------
    PAINÉIS — indicadores, filtros, prazos, equipes e material
@@ -69,6 +69,112 @@ function ind(numero, rotulo, detalhe, classe){
   return '<div class="ind ' + (classe || "") + '"><span class="ind__n">' + esc(String(numero)) + "</span>" +
     '<span class="ind__r">' + esc(rotulo) + "</span>" +
     (detalhe ? '<span class="ind__d">' + esc(detalhe) + "</span>" : "") + "</div>";
+}
+
+/* ------------------------------------------------------------
+   DATAS DO LOCAL
+
+   Quando a faixa, a marcação e o levante começaram naquele local,
+   e quando a última parede fechou. O recorte é o mesmo do resto do
+   mapa: pavimento em foco e apartamentos escolhidos nos chips —
+   nenhum apartamento marcado significa pavimento inteiro.
+
+   · 1º apontamento  a data do primeiro lançamento do serviço no local
+   · Última parede   a data em que a última parede do local chegou a
+                     100% naquele serviço. Enquanto faltar uma, fica
+                     "em andamento": término só existe com o local
+                     inteiro concluído (definido em 23/12/2026).
+   · Último apont.   o lançamento mais recente, inclusive correção
+   · Dias úteis      do início ao término (ou até hoje), fora domingos
+                     e feriados, pela mesma regra da RUP
+
+   As datas saem do histórico inteiro (alvenaria_apontamentos), não
+   da situação atual: a situação só guarda o último lançamento de
+   cada parede e não sabe quando o serviço começou.
+   ------------------------------------------------------------ */
+
+/* o cálculo varre o histórico três vezes, uma por serviço; sem
+   cache ele rodaria a cada clique de filtro */
+let datasCache = { chave: "", valor: null };
+
+function recorteAtual(){
+  const sel = aptosAtivos(est.pav);
+  return { sel: sel, lista: paredesEmFoco(),
+           chave: est.pav + "|" + sel.join(",") + "|" + (apontamentosLidos ? apontamentosLidos.length : -1) };
+}
+
+function datasDoRecorte(r){
+  if(datasCache.chave === r.chave && datasCache.valor) return datasCache.valor;
+  const v = datasDe(apontamentosLidos || [], r.lista);
+  datasCache = { chave: r.chave, valor: v };
+  return v;
+}
+
+export function desenharDatasLocal(){
+  const alvo = $("#alvDatas");
+  if(!alvo) return;
+  if(est.aba !== "mapa"){ alvo.innerHTML = ""; return; }
+
+  const r = recorteAtual();
+  const nomePav = (est.pavPorCodigo[est.pav] || {}).n || est.pav;
+  const onde = nomePav + " · " + (r.sel.length ? r.sel.join(" + ") : "pavimento inteiro") +
+               " · " + r.lista.length + (r.lista.length === 1 ? " parede" : " paredes");
+  const cab = '<div class="alv-datas__cab"><h3>Datas do local</h3><span>' + esc(onde) + "</span></div>";
+
+  if(!est.conectado){
+    alvo.innerHTML = cab + '<div class="alv-msg">Sem conexão com o banco: as datas vêm do histórico de apontamentos.</div>';
+    return;
+  }
+  if(apontamentosLidos === null){
+    alvo.innerHTML = cab + '<div class="alv-msg">Carregando o histórico de apontamentos…</div>';
+    return;
+  }
+  if(erroLanc){
+    alvo.innerHTML = cab + '<div class="alv-msg">Não foi possível ler o histórico: ' + esc(erroLanc) + "</div>";
+    return;
+  }
+
+  const datas = datasDoRecorte(r);
+  const resumo = resumoDatas(datas);
+
+  const cartoes = ORDEM_SERVICOS.map(function(sv){
+    const d = datas[sv], nome = SERVICOS[sv].nome;
+    if(!d || !d.inicio){
+      return '<div class="alv-dcard alv-dcard--zero">' +
+        '<div class="alv-dcard__cab"><b>' + esc(nome) + "</b><span>0,0%</span></div>" +
+        '<div class="alv-dcard__vazio">Nenhum apontamento neste local</div></div>';
+    }
+    const classe = d.concluido ? "alv-dcard--ok" : "alv-dcard--andamento";
+    const pct = nf(d.pct, 1) + "%" + (d.porParedes ? "*" : "");
+    const ultima = d.termino
+      ? '<b>' + esc(dataCurta(d.termino)) + "</b>"
+      : '<i class="alv-dcard__and">em andamento</i>';
+    return '<div class="alv-dcard ' + classe + '">' +
+      '<div class="alv-dcard__cab"><b>' + esc(nome) + "</b><span>" + esc(pct) + "</span></div>" +
+      '<div class="alv-dcard__l"><span>1º apontamento</span><b>' + esc(dataCurta(d.inicio)) + "</b></div>" +
+      '<div class="alv-dcard__l"><span>Última parede</span>' + ultima + "</div>" +
+      '<div class="alv-dcard__l"><span>Último apont.</span><b>' + esc(dataCurta(d.ultimoLanc || d.ultimo)) + "</b></div>" +
+      '<div class="alv-dcard__l"><span>Dias úteis</span><b>' + d.dias +
+        (d.termino ? "" : " <small>até hoje</small>") + "</b></div>" +
+    "</div>";
+  }).join("");
+
+  let rodape;
+  if(!resumo.inicio){
+    rodape = "Alvenaria não iniciada neste local.";
+  } else if(resumo.concluido){
+    rodape = "<b>Local concluído em " + esc(dataCurta(resumo.termino)) + "</b> · " +
+             esc(dataCurta(resumo.inicio)) + " a " + esc(dataCurta(resumo.termino)) +
+             " · " + resumo.dias + " dias úteis da faixa ao levante.";
+  } else {
+    rodape = "Em execução desde <b>" + esc(dataCurta(resumo.inicio)) + "</b> · " +
+             resumo.dias + " dias úteis até hoje. O término do local sai quando os três serviços fecharem 100%.";
+  }
+  const nota = ORDEM_SERVICOS.some(function(sv){ return datas[sv] && datas[sv].porParedes; })
+    ? ' <small>* pavimento sem quantitativo no serviço: % é a média das paredes.</small>' : "";
+
+  alvo.innerHTML = cab + '<div class="alv-datas__g">' + cartoes + "</div>" +
+                   '<div class="alv-msg">' + rodape + nota + "</div>";
 }
 
 /* ---------- filtros ---------- */
@@ -197,8 +303,26 @@ function blocoCadastro(){
 }
 
 /* os lançamentos ficam guardados aqui para trocar o período sem
-   bater no banco a cada clique */
-let apontamentosLidos = null;
+   bater no banco a cada clique. O quadro de datas do mapa lê daqui
+   também, por isso a carga virou função própria. */
+let apontamentosLidos = null, lendoLanc = false, erroLanc = "";
+
+/* carrega uma vez e avisa quem pediu quando terminar; chamada a
+   cada repintura do mapa, por isso a trava de cache */
+export function garantirLancamentos(aoTerminar){
+  if(apontamentosLidos !== null || lendoLanc || !est.conectado) return;
+  lendoLanc = true;
+  lerApontamentos()
+    .then(function(r){ apontamentosLidos = r; erroLanc = ""; })
+    .catch(function(e){ apontamentosLidos = []; erroLanc = (e && e.message) || String(e); })
+    .then(function(){ lendoLanc = false; if(aoTerminar) aoTerminar(); });
+}
+
+/* depois de gravar ou excluir apontamento o histórico mudou: a
+   próxima repintura relê, senão as datas ficam velhas na tela */
+export function invalidarLancamentos(){
+  apontamentosLidos = null; erroLanc = "";
+}
 
 function iso(d){
   return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
@@ -217,7 +341,7 @@ export async function desenharEquipes(){
     '<div id="alvEquipesProd"><div class="alv-msg">Carregando lançamentos…</div></div>' +
     '<div id="alvPerfis"></div>';
   desenharPerfis();
-  try{ apontamentosLidos = await lerApontamentos(); }
+  try{ if(apontamentosLidos === null) apontamentosLidos = await lerApontamentos(); }
   catch(e){
     apontamentosLidos = null;
     $("#alvEquipesProd").innerHTML = '<div class="vazio" style="margin-top:20px">' +

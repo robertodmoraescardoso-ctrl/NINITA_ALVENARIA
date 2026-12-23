@@ -712,6 +712,42 @@ export function datasPorPavimento(apontamentos){
   return datasPor(apontamentos, function(w){ return w.pav; });
 }
 
+/* ------------------------------------------------------------
+   Datas de um recorte qualquer
+
+   O mesmo cálculo do datasPor, mas para o conjunto de paredes que
+   está na tela — pavimento em foco já recortado pelos apartamentos
+   escolhidos. Devolve, por serviço: inicio (data do 1º apontamento),
+   ultimo (fim do último trecho), ultimoLanc, termino (só quando o
+   recorte inteiro fechou 100% — é a data em que a última parede do
+   local foi concluída), dias e pct.
+   ------------------------------------------------------------ */
+export function datasDe(apontamentos, lista){
+  const dentro = {};
+  for(const w of (lista || [])) dentro[w.id] = true;
+  const r = datasPor(apontamentos, function(w){ return dentro[w.id] ? "sel" : ""; });
+  return r.sel || {};
+}
+
+/* resumo do recorte: a primeira data de todas, o término do local
+   (a última parede a fechar, só se TODOS os serviços com
+   quantitativo estiverem 100%) e os dias úteis do vão */
+export function resumoDatas(datas){
+  let inicio = "", fim = "", concluido = true, algum = false;
+  for(const s of ORDEM_SERVICOS){
+    const d = datas[s];
+    if(!d || !d.inicio){ concluido = false; continue; }
+    algum = true;
+    if(!inicio || d.inicio < inicio) inicio = d.inicio;
+    if(!d.concluido){ concluido = false; continue; }
+    if(d.termino && (!fim || d.termino > fim)) fim = d.termino;
+  }
+  if(!algum) return { inicio: "", termino: "", concluido: false, dias: 0 };
+  const termino = concluido ? fim : "";
+  return { inicio: inicio, termino: termino, concluido: concluido,
+           dias: diasDoIntervalo(inicio, termino || hojeISO()) };
+}
+
 /* por torre e, dentro dela, por pavimento: { torres, porPav } */
 export function datasPorTorre(apontamentos){
   return {

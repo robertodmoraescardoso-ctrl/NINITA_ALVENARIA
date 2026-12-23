@@ -10,7 +10,8 @@ import { CHAVE_SB, URL_SB, apagarEquipe, apagarPerfil, cfgLocal, conectar, entra
          gravarPerfil, guardarCfgLocal, lerEquipes, lerPerfis, lerPlano, lerSituacao,
          pedirRecuperacao, problemaConfig, sair, sessaoAtual, trocarSenha, usuario } from "./nuvem.js";
 import { recarregarConsumo } from "./consumo.js";
-import { lancamentosLidos, definirPeriodo, desenharAptosMapa, desenharEquipes, desenharFiltros, desenharIndicadores, desenharMaterial,
+import { lancamentosLidos, definirPeriodo, desenharAptosMapa, desenharDatasLocal, desenharEquipes, desenharFiltros, desenharIndicadores, desenharMaterial,
+         garantirLancamentos, invalidarLancamentos,
          desenharPavimentos, desenharPerfis, desenharPrazos, desenharProducao } from "./paineis.js";
 import { alternarInversao, aplicarZoom, desenharMosaico, desenharPlanta, irAtePeca, mudarZoom, pintarPinos } from "./vistas.js";
 import { exportarEquipes, exportarMaterial } from "./exportar.js";
@@ -241,6 +242,10 @@ function repintar(){
   if(est.aba === "mapa"){
     desenharAptosMapa();
     desenharFiltros();
+    /* o histórico é lido uma vez; quando chega, só o quadro é
+       redesenhado — repintar inteiro aqui entraria em laço */
+    garantirLancamentos(desenharDatasLocal);
+    desenharDatasLocal();
     const naPlanta = est.vista === "planta";
     $("#alvPlanta").classList.toggle("oculto", !naPlanta);
     $("#alvMosaico").classList.toggle("oculto", naPlanta);
@@ -271,8 +276,12 @@ function repintar(){
   av.innerHTML = est.aviso ? "<strong>Atenção.</strong> " + esc(est.aviso) : "";
   av.classList.toggle("oculto", !est.aviso);
 }
-definirRepintar(repintar);
-definirRepintarLote(repintar);
+/* gravar ou excluir apontamento muda o histórico: o quadro de datas
+   do mapa precisa reler antes da repintura, senão continua mostrando
+   o 1º apontamento e o término antigos */
+function repintarAposGravar(){ invalidarLancamentos(); repintar(); }
+definirRepintar(repintarAposGravar);
+definirRepintarLote(repintarAposGravar);
 
 function pinoMaisPerto(ev, alvo){
   if(!ev || !ev.detail || ev.clientX == null) return alvo;   /* teclado */
